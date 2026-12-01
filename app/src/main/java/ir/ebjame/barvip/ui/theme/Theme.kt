@@ -23,7 +23,10 @@ private val colors = lightColorScheme(
     onSecondary = Color(0xFF2B1D00),
     error = Danger,
     background = Color(0xFFF8F6FB),
+    onBackground = Color(0xFF1A1A1A),
     surface = Color.White,
+    onSurface = Color(0xFF1A1A1A),
+    onSurfaceVariant = Color(0xFF444444),
 )
 
 /** رابط کاربری همیشه راست‌به‌چپ است، حتی اگر زبان گوشی انگلیسی باشد. */

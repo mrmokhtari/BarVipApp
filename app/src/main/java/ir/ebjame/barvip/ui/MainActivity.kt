@@ -1,6 +1,7 @@
 package ir.ebjame.barvip.ui
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,6 +21,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // بعضی گوشی‌ها (MIUI، One UI) رنگ‌ها را خودشان تیره می‌کنند و متن ناخوانا می‌شود
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.decorView.isForceDarkAllowed = false
         handleIntent(intent)
         setContent {
             BarVipTheme {

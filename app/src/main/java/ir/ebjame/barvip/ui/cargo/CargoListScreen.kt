@@ -1,6 +1,14 @@
 package ir.ebjame.barvip.ui.cargo
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,7 +61,6 @@ import ir.ebjame.barvip.ui.BarTopBar
 import ir.ebjame.barvip.ui.ErrorBox
 import ir.ebjame.barvip.ui.LoadingBox
 import ir.ebjame.barvip.ui.dial
-import ir.ebjame.barvip.ui.theme.Amber
 import ir.ebjame.barvip.util.fa
 import ir.ebjame.barvip.util.faDigits
 import ir.ebjame.barvip.util.timeAgo
@@ -137,7 +144,7 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (!s.subscriptionActive) item {
-                        Card(colors = CardDefaults.cardColors(containerColor = Amber.copy(alpha = 0.2f))) {
+                        Card(colors = CardDefaults.cardColors(containerColor = UnknownBg, contentColor = Ink)) {
                             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("اشتراک شما تمام شده؛ برای دیدن شمارهٔ صاحب بار حساب را شارژ کنید.", Modifier.weight(1f))
                                 Spacer(Modifier.width(8.dp))
@@ -160,42 +167,78 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     }
 }
 
+// رنگ‌ها ثابت و پررنگ‌اند تا در هر حالت گوشی (حالت تاریک، صرفه‌جویی باتری، تم سازنده) خوانا بمانند
+private val Ink = Color(0xFF1A1A1A)            // متن اصلی
+private val InkSoft = Color(0xFF3D3D3D)        // برچسب‌ها
+private val VerifiedBg = Color(0xFFE6F7E6)     // سبز روشن
+private val VerifiedEdge = Color(0xFF66BB6A)
+private val VerifiedInk = Color(0xFF1B5E20)
+private val UnknownBg = Color(0xFFFFF6CC)      // زرد روشن
+private val UnknownEdge = Color(0xFFF2C230)
+private val UnknownInk = Color(0xFF5C4300)
+private val CallGreen = Color(0xFF2E7D32)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Unit) {
-    Card(elevation = CardDefaults.cardElevation(2.dp)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val bg = if (c.verified) VerifiedBg else UnknownBg
+    val edge = if (c.verified) VerifiedEdge else UnknownEdge
+    val badgeInk = if (c.verified) VerifiedInk else UnknownInk
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = bg, contentColor = Ink),
+        border = BorderStroke(1.5.dp, edge),
+        elevation = CardDefaults.cardElevation(1.dp),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides Ink) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // نشان اعتبارسنجی
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        if (c.verified) Icons.Filled.Verified else Icons.Filled.HelpOutline,
+                        contentDescription = null, tint = badgeInk, modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        if (c.verified) "صاحب بار خوش‌سابقه (اعتبارسنجی‌شده)" else "اعتبارسنجی نامشخص",
+                        color = badgeInk, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
                 Text(
                     c.fromPlace + (c.toPlace?.let { "  ←  $it" } ?: ""),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
+                    color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 )
-                if (c.verified) Icon(
-                    Icons.Filled.Verified, "تأییدشده",
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                c.distanceKm?.let { Info("فاصله", "${it.roundToInt().fa()} کیلومتر") }
-                Info("زمان", timeAgo(c.createdAt))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                c.carName?.let { Info("وسیله", it) }
-                c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
-                c.fare?.takeIf { it.isNotBlank() }?.let { Info("کرایه", it.faDigits()) }
-            }
-            c.description?.takeIf { it.isNotBlank() }?.let {
-                Text(it.faDigits(), style = MaterialTheme.typography.bodyMedium)
-            }
-            if (c.phone != null) {
-                Button(onClick = { onCall(c.phone) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("تماس با صاحب بار  ${c.phone.faDigits()}")
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    c.distanceKm?.let { Info("فاصله", "${it.roundToInt().fa()} کیلومتر") }
+                    Info("زمان", timeAgo(c.createdAt))
+                    c.carName?.let { Info("وسیله", it) }
+                    c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
+                    c.fare?.takeIf { it.isNotBlank() }?.let { Info("کرایه", it.faDigits()) }
                 }
-            } else {
-                OutlinedButton(onClick = onOpenPlans, modifier = Modifier.fillMaxWidth()) {
-                    Text("برای دیدن شماره، اشتراک را شارژ کنید")
+                c.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it.faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
+                }
+                if (c.phone != null) {
+                    Button(
+                        onClick = { onCall(c.phone) },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = CallGreen, contentColor = Color.White),
+                    ) {
+                        Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("تماس با صاحب بار  ${c.phone.faDigits()}", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onOpenPlans,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
+                        border = BorderStroke(1.dp, InkSoft),
+                    ) { Text("برای دیدن شماره، اشتراک را شارژ کنید", fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -205,7 +248,7 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
 @Composable
 private fun Info(label: String, value: String) {
     Row {
-        Text("$label: ", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+        Text("$label: ", color = InkSoft, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
     }
 }

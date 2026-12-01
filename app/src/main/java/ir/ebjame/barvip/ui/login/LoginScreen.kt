@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import ir.ebjame.barvip.BuildConfig
 import ir.ebjame.barvip.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -174,7 +175,10 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         "کد ورود به ربات «اعلام بار ویژه» در $where فرستاده شد.",
                         textAlign = TextAlign.Center,
                     )
-                    OutlinedButton(onClick = {
+                    if (BuildConfig.DEMO_MODE) Text(
+                        "نسخهٔ نمایشی: کدی فرستاده نمی‌شود؛ هر کد ۶ رقمی را بزنید.",
+                        color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center,
+                    ) else OutlinedButton(onClick = {
                         context.openUrl(
                             s.botUsername?.let { u ->
                                 if (s.sentVia == "telegram") "https://t.me/$u" else "https://ble.ir/$u"

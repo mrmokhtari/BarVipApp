@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.BarVIP" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">#5C0ABE</item>
         <item name="android:windowBackground">@android:color/white</item>
+        <!-- جلوی «تاریک کردن اجباری» شیائومی/سامسونگ را می‌گیرد که رنگ متن‌ها را هنگام اسکرول به‌هم می‌ریزد -->
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
     </style>
 </resources>

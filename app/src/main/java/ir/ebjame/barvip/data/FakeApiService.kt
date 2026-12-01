@@ -125,8 +125,8 @@ class FakeApiService : ApiService {
     override suspend fun referrals(): Referrals {
         delay(300)
         return Referrals(
-            inviteLinkTelegram = "https://t.me/elamebarvipbot?start=In${me.chatId}",
-            inviteLinkBale = "https://ble.ir/ebjameBot?start=In${me.chatId}",
+            inviteLinkTelegram = "https://ebjame.ir/?demo-invite-telegram",
+            inviteLinkBale = "https://ebjame.ir/?demo-invite-bale",
             invitedCount = 3, totalProfit = 174_000,
             items = listOf(
                 ReferralItem("حسین م.", 580_000, 116_000),
