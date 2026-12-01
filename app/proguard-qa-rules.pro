@@ -5,3 +5,10 @@
 -keep class okio.** { *; }
 -keep class kotlinx.coroutines.** { *; }
 -keep class kotlin.** { *; }
+# کتابخانه‌های مشترک اپ و AndroidJUnitRunner (وگرنه runner با NoClassDefFoundError بالا نمی‌آید)
+-keep class androidx.tracing.** { *; }
+-keep class androidx.lifecycle.** { *; }
+-keep class androidx.core.** { *; }
+-keep class androidx.concurrent.** { *; }
+-keep class androidx.annotation.** { *; }
+-keep class com.google.common.util.concurrent.** { *; }

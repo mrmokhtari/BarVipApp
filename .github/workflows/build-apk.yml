@@ -12,6 +12,7 @@ jobs:
   # ۱) تست واحد (single-flight refresh و ...) و APKهای debug برای آزمون
   test-and-debug:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,6 +38,7 @@ jobs:
   # ۲) همهٔ مسیرهای API روی کد کوچک‌شده با R8 (قواعد release) در شبیه‌ساز اندروید
   r8-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,6 +54,7 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon -Pqa assembleProdMinifiedQa assembleProdMinifiedQaAndroidTest
       - name: Run API tests on emulator (R8 build)
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -75,6 +78,7 @@ jobs:
   release:
     needs: [test-and-debug, r8-check]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       HAS_KEY: ${{ secrets.BARVIP_KEYSTORE_BASE64 != '' }}
     steps:
