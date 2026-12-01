@@ -19,13 +19,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # ران‌های ubuntu-latest خودشان Android SDK دارند (ANDROID_HOME)؛ AGP بستهٔ کم را خودش دانلود می‌کند
+      - name: Android SDK info
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build demo and prod debug APKs
         run: |
           chmod +x gradlew
+          set -o pipefail
           ./gradlew --no-daemon assembleDemoDebug assembleProdDebug 2>&1 | tee build.log
 
       - name: Publish APKs to the "apk" branch
@@ -34,7 +39,7 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/demo/debug/*.apk out/BarVIP-demo.apk 2>/dev/null || true
           cp app/build/outputs/apk/prod/debug/*.apk out/BarVIP-prod.apk 2>/dev/null || true
-          cp build.log out/build.log
+          cp build.log out/build.log 2>/dev/null || echo "no build log" > out/build.log
           cd out
           git init -q -b apk
           git config user.name "github-actions"
