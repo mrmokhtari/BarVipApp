@@ -8,20 +8,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 
-val Green = Color(0xFF0B5D4B)
-val GreenLight = Color(0xFFD7EFE7)
+/** رنگ برند (از لوگو) */
+val Brand = Color(0xFF5C0ABE)
+val BrandLight = Color(0xFFEDE3FA)
 val Amber = Color(0xFFF2A516)
 val Danger = Color(0xFFC62828)
 
 private val colors = lightColorScheme(
-    primary = Green,
+    primary = Brand,
     onPrimary = Color.White,
-    primaryContainer = GreenLight,
-    onPrimaryContainer = Color(0xFF00382C),
+    primaryContainer = BrandLight,
+    onPrimaryContainer = Color(0xFF2A0060),
     secondary = Amber,
     onSecondary = Color(0xFF2B1D00),
     error = Danger,
-    background = Color(0xFFF7F8F7),
+    background = Color(0xFFF8F6FB),
     surface = Color.White,
 )
 

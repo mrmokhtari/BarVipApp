@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.BarVIP" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#0B5D4B</item>
+        <item name="android:statusBarColor">#5C0ABE</item>
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 </resources>
