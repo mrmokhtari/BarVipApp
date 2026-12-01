@@ -7,3 +7,9 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
 -dontwarn javax.annotation.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn org.checkerframework.**
+-dontwarn javax.lang.model.**
+-dontwarn android.test.**
+# فقط APK آزمون: هشدار کلاس‌های غایب کتابخانه‌های آزمون مانع ساخت نشود
+-ignorewarnings
