@@ -1,0 +1,189 @@
+package ir.ebjame.barvip.data
+
+import kotlinx.coroutines.delay
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/**
+ * API ساختگی برای نسخهٔ نمایشی (flavor «demo»). بدون سرور کار می‌کند تا بتوان همهٔ
+ * صفحه‌ها را روی گوشی امتحان کرد: با هر شماره و هر کد ۴ تا ۶ رقمی وارد می‌شوید و
+ * بارهای فرضی در اطراف موقعیت واقعی شما ساخته می‌شوند. هر ۲ دقیقه یک بار تازه می‌آید.
+ */
+class FakeApiService : ApiService {
+
+    private val now get() = System.currentTimeMillis() / 1000
+    private var me = Me(
+        chatId = 100200300, platform = "BLE", name = "رانندهٔ آزمایشی", phone = "09120000000",
+        carTopic = null, carName = null,
+        subscriptionExpiresAt = System.currentTimeMillis() / 1000 + 3 * 86400,
+        subscriptionActive = true, trackingActive = false,
+    )
+
+    private val vehicleList = listOf(
+        Vehicle(1, "وانت"), Vehicle(2, "نیسان"), Vehicle(3, "خاور"), Vehicle(4, "کامیون تک"),
+        Vehicle(5, "کامیون جفت"), Vehicle(6, "تریلی"), Vehicle(7, "یخچال‌دار"), Vehicle(8, "کمپرسی"),
+    )
+
+    private data class FakeCargo(val c: Cargo, val lat: Double, val lon: Double)
+    private val cargos = mutableListOf<FakeCargo>()
+    private var center: Pair<Double, Double>? = null
+    private var nextId = 884200L
+    private var lastSpawn = 0L
+
+    private val places = listOf(
+        "تهران", "کرج", "قزوین", "قم", "اصفهان", "مشهد", "تبریز", "شیراز", "اهواز", "رشت",
+        "ساری", "یزد", "کرمان", "اراک", "همدان", "زنجان", "سمنان", "بندرعباس", "کاشان", "ارومیه",
+    )
+    private val goods = listOf(
+        "میوه", "سیمان", "آهن‌آلات", "مبلمان", "کاشی و سرامیک", "برنج", "لوازم خانگی", "چوب",
+        "پوشاک", "مواد غذایی", "کود شیمیایی", "قطعات یدکی",
+    )
+
+    override suspend fun requestOtp(body: OtpRequest): OtpResponse {
+        delay(600)
+        return OtpResponse(sentVia = "bale", botUsername = "ebjameBot", expiresIn = 120, resendAfter = 30)
+    }
+
+    override suspend fun verifyOtp(body: VerifyRequest): TokenResponse {
+        delay(500)
+        me = me.copy(phone = body.phone)
+        return TokenResponse("demo-access", "demo-refresh", 900, me)
+    }
+
+    override suspend fun logout(body: RefreshRequest) { delay(200) }
+
+    override suspend fun me(): Me { delay(300); return me }
+
+    override suspend fun vehicles(): List<Vehicle> { delay(300); return vehicleList }
+
+    override suspend fun updateVehicle(body: VehicleUpdate): Me {
+        delay(300)
+        val v = vehicleList.first { it.topic == body.carTopic }
+        me = me.copy(carTopic = v.topic, carName = v.name)
+        cargos.clear(); center = null
+        return me
+    }
+
+    override suspend fun reportLocation(body: LocationReport): LocationResponse {
+        delay(400)
+        ensureCargos(body.lat, body.lon)
+        me = me.copy(trackingActive = true)
+        val near = nearby(body.lat, body.lon)
+        val since = body.sinceId ?: Long.MAX_VALUE
+        return LocationResponse(
+            trackingActive = true,
+            nearbyCount = near.size,
+            newCount = near.count { it.c.id > since },
+            maxCargoId = near.maxOfOrNull { it.c.id },
+            subscriptionActive = me.subscriptionActive,
+            nextReportAfter = 60,
+        )
+    }
+
+    override suspend fun cargos(lat: Double, lon: Double, radiusKm: Int): CargoListResponse {
+        delay(500)
+        ensureCargos(lat, lon)
+        val active = me.subscriptionExpiresAt > now
+        val items = nearby(lat, lon, radiusKm.toDouble())
+            .sortedByDescending { it.c.createdAt }
+            .map { f ->
+                f.c.copy(
+                    distanceKm = distanceKm(lat, lon, f.lat, f.lon),
+                    phone = if (active) f.c.phone else null,
+                )
+            }
+        return CargoListResponse(items, items.size, active, items.maxOfOrNull { it.id })
+    }
+
+    override suspend fun stopTracking(): TrackingStatus {
+        delay(200); me = me.copy(trackingActive = false); return TrackingStatus(false)
+    }
+
+    override suspend fun plans(): List<Plan> {
+        delay(300)
+        return listOf(
+            Plan("m1", "یک ماهه", 30, 290_000, "۷ روز هدیه اگر در دورهٔ هدیه شارژ کنید"),
+            Plan("m3", "سه ماهه", 90, 790_000, "صرفه‌جویی ۸۰ هزار تومانی"),
+            Plan("w1", "یک هفته", 7, 90_000, null),
+        )
+    }
+
+    override suspend fun createPayment(body: PaymentRequest): PaymentResponse {
+        delay(500)
+        val days = plans().first { it.id == body.planId }.days
+        val base = maxOf(me.subscriptionExpiresAt, now)
+        me = me.copy(subscriptionExpiresAt = base + days * 86400L, subscriptionActive = true)
+        // در نسخهٔ نمایشی درگاهی نیست: مستقیم «پرداخت موفق» برمی‌گردد
+        return PaymentResponse("demo-${Random.nextInt(100000)}", "barvip://payment/result?status=ok")
+    }
+
+    override suspend fun referrals(): Referrals {
+        delay(300)
+        return Referrals(
+            inviteLinkTelegram = "https://t.me/elamebarvipbot?start=In${me.chatId}",
+            inviteLinkBale = "https://ble.ir/ebjameBot?start=In${me.chatId}",
+            invitedCount = 3, totalProfit = 174_000,
+            items = listOf(
+                ReferralItem("حسین م.", 580_000, 116_000),
+                ReferralItem("رضا ک.", 290_000, 58_000),
+                ReferralItem("مهدی ا.", 0, 0),
+            ),
+        )
+    }
+
+    // ---- ساخت بارهای فرضی ----
+
+    private fun ensureCargos(lat: Double, lon: Double) {
+        val c = center
+        if (c == null || distanceKm(c.first, c.second, lat, lon) > 50) {
+            center = lat to lon
+            cargos.clear()
+            repeat(Random.nextInt(8, 15)) { spawn(lat, lon, ageSec = Random.nextLong(120, 3 * 3600L)) }
+            lastSpawn = now
+        }
+        if (now - lastSpawn >= 120) { spawn(lat, lon, ageSec = 5); lastSpawn = now }
+        cargos.removeAll { now - it.c.createdAt > 3 * 3600 }   // همان قاعدهٔ ۳ ساعت اخیر
+    }
+
+    private fun spawn(lat: Double, lon: Double, ageSec: Long) {
+        val distKm = Random.nextDouble(2.0, 95.0)
+        val angle = Random.nextDouble(0.0, 2 * PI)
+        val dLat = distKm / 111.0 * cos(angle)
+        val dLon = distKm / (111.0 * cos(lat * PI / 180)) * sin(angle)
+        val from = places.random()
+        val to = places.filter { it != from }.random()
+        val good = goods.random()
+        cargos += FakeCargo(
+            Cargo(
+                id = nextId++,
+                fromPlace = "حوالی $from",
+                toPlace = to,
+                fromLat = lat + dLat, fromLon = lon + dLon,
+                carName = me.carName,
+                weight = "${Random.nextInt(1, 25)} تن",
+                fare = "${Random.nextInt(4, 60)} میلیون تومان",
+                phone = "0912" + Random.nextInt(1000000, 9999999),
+                description = "بار $good، بارگیری ${listOf("امروز", "فردا صبح", "فوری").random()}",
+                verified = Random.nextBoolean(),
+                createdAt = now - ageSec,
+            ),
+            lat + dLat, lon + dLon,
+        )
+    }
+
+    private fun nearby(lat: Double, lon: Double, radiusKm: Double = 100.0) =
+        cargos.filter { distanceKm(lat, lon, it.lat, it.lon) <= radiusKm }
+
+    private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = (lat2 - lat1) * PI / 180
+        val dLon = (lon2 - lon1) * PI / 180
+        val a = sin(dLat / 2).pow(2) + cos(lat1 * PI / 180) * cos(lat2 * PI / 180) * sin(dLon / 2).pow(2)
+        return 2 * r * asin(sqrt(a))
+    }
+}

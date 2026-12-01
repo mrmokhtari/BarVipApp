@@ -1,0 +1,148 @@
+package ir.ebjame.barvip.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// ---- قرارداد داده با API نسخهٔ اپلیکیشن (https://api.ebjame.ir/app/v1/) ----
+// نام فیلدها snake_case است و دقیقاً با سند API یکی است.
+
+@Serializable
+data class OtpRequest(val phone: String)
+
+@Serializable
+data class OtpResponse(
+    @SerialName("sent_via") val sentVia: String,          // "bale" | "telegram"
+    @SerialName("bot_username") val botUsername: String? = null,
+    @SerialName("expires_in") val expiresIn: Int = 120,
+    @SerialName("resend_after") val resendAfter: Int = 60,
+)
+
+@Serializable
+data class VerifyRequest(
+    val phone: String,
+    val code: String,
+    @SerialName("device_name") val deviceName: String? = null,
+)
+
+@Serializable
+data class RefreshRequest(@SerialName("refresh_token") val refreshToken: String)
+
+@Serializable
+data class TokenResponse(
+    @SerialName("access_token") val accessToken: String,
+    @SerialName("refresh_token") val refreshToken: String,
+    @SerialName("expires_in") val expiresIn: Int,
+    val user: Me? = null,
+)
+
+@Serializable
+data class Me(
+    @SerialName("chat_id") val chatId: Long,
+    val platform: String,                                   // TEL | BLE
+    val name: String? = null,
+    val phone: String,
+    @SerialName("car_topic") val carTopic: Int? = null,
+    @SerialName("car_name") val carName: String? = null,
+    @SerialName("subscription_expires_at") val subscriptionExpiresAt: Long = 0,   // Unix (ثانیه)
+    @SerialName("subscription_active") val subscriptionActive: Boolean = false,
+    @SerialName("tracking_active") val trackingActive: Boolean = false,
+)
+
+@Serializable
+data class Vehicle(
+    val topic: Int,
+    val name: String,
+)
+
+@Serializable
+data class VehicleUpdate(@SerialName("car_topic") val carTopic: Int)
+
+@Serializable
+data class LocationReport(
+    val lat: Double,
+    val lon: Double,
+    val accuracy: Float? = null,
+    @SerialName("recorded_at") val recordedAt: Long,        // Unix (ثانیه)
+    @SerialName("since_id") val sinceId: Long? = null,      // آخرین CARGOID که کاربر دیده
+)
+
+@Serializable
+data class LocationResponse(
+    @SerialName("tracking_active") val trackingActive: Boolean,
+    @SerialName("nearby_count") val nearbyCount: Int,
+    @SerialName("new_count") val newCount: Int = 0,
+    @SerialName("max_cargo_id") val maxCargoId: Long? = null,
+    @SerialName("subscription_active") val subscriptionActive: Boolean = true,
+    @SerialName("next_report_after") val nextReportAfter: Int? = null,   // ثانیه؛ اختیاری
+)
+
+@Serializable
+data class Cargo(
+    val id: Long,
+    @SerialName("from_place") val fromPlace: String,
+    @SerialName("to_place") val toPlace: String? = null,
+    @SerialName("from_lat") val fromLat: Double? = null,
+    @SerialName("from_lon") val fromLon: Double? = null,
+    @SerialName("distance_km") val distanceKm: Double? = null,
+    @SerialName("car_name") val carName: String? = null,
+    val weight: String? = null,
+    val fare: String? = null,
+    val phone: String? = null,                              // اگر اشتراک تمام شده باشد null است
+    val description: String? = null,
+    val verified: Boolean = false,
+    @SerialName("created_at") val createdAt: Long,          // Unix (ثانیه)
+)
+
+@Serializable
+data class CargoListResponse(
+    val items: List<Cargo>,
+    val total: Int,
+    @SerialName("subscription_active") val subscriptionActive: Boolean,
+    @SerialName("max_cargo_id") val maxCargoId: Long? = null,
+)
+
+@Serializable
+data class TrackingStatus(@SerialName("tracking_active") val trackingActive: Boolean)
+
+@Serializable
+data class Plan(
+    val id: String,
+    val title: String,
+    val days: Int,
+    @SerialName("price_toman") val priceToman: Long,
+    val description: String? = null,
+)
+
+@Serializable
+data class PaymentRequest(
+    @SerialName("plan_id") val planId: String,
+    @SerialName("return_url") val returnUrl: String = "barvip://payment/result",
+)
+
+@Serializable
+data class PaymentResponse(
+    @SerialName("payment_id") val paymentId: String,
+    @SerialName("pay_url") val payUrl: String,
+)
+
+@Serializable
+data class Referrals(
+    @SerialName("invite_link_telegram") val inviteLinkTelegram: String? = null,
+    @SerialName("invite_link_bale") val inviteLinkBale: String? = null,
+    @SerialName("invited_count") val invitedCount: Int = 0,
+    @SerialName("total_profit") val totalProfit: Long = 0,
+    val items: List<ReferralItem> = emptyList(),
+)
+
+@Serializable
+data class ReferralItem(
+    val name: String? = null,
+    val charge: Long = 0,
+    val profit: Long = 0,
+)
+
+@Serializable
+data class ApiError(
+    val error: String,
+    val message: String? = null,
+)

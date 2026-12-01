@@ -1,0 +1,124 @@
+package ir.ebjame.barvip.notify
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import ir.ebjame.barvip.R
+import ir.ebjame.barvip.data.TrackingInfo
+import ir.ebjame.barvip.ui.MainActivity
+import ir.ebjame.barvip.util.fa
+
+object Notifications {
+    const val CHANNEL_TRACKING = "tracking"
+    const val CHANNEL_NEW_CARGO = "new_cargo"
+    const val ID_TRACKING = 1001
+    const val ID_NEW_CARGO = 1002
+
+    const val EXTRA_OPEN = "open"
+    const val OPEN_CARGOS = "cargos"
+
+    fun createChannels(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_TRACKING,
+                context.getString(R.string.channel_tracking),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.channel_tracking_desc)
+                setShowBadge(false)
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_NEW_CARGO,
+                context.getString(R.string.channel_new_cargo),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = context.getString(R.string.channel_new_cargo_desc) }
+        )
+    }
+
+    private fun openCargosIntent(context: Context, requestCode: Int): PendingIntent {
+        val i = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN, OPEN_CARGOS)
+        }
+        return PendingIntent.getActivity(
+            context, requestCode, i,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun openAppIntent(context: Context): PendingIntent {
+        val i = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(context, 0, i, PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun stopIntent(context: Context): PendingIntent {
+        val i = Intent(context, NotificationActionReceiver::class.java)
+            .setAction(NotificationActionReceiver.ACTION_STOP)
+        return PendingIntent.getBroadcast(context, 2, i, PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    /** اعلان دائمی سرویس: تعداد بارهای اطراف + دکمهٔ «مشاهدهٔ بارها» و «بار گرفتم». */
+    fun tracking(context: Context, info: TrackingInfo): Notification {
+        val text = when {
+            info.waitingForGps && info.nearbyCount == null -> "در حال پیدا کردن موقعیت شما…"
+            info.nearbyCount == null -> "در حال گرفتن تعداد بارها…"
+            info.nearbyCount == 0 -> "فعلاً باری در اطراف شما نیست"
+            else -> "${info.nearbyCount.fa()} بار در اطراف شما" +
+                    if (info.newCount > 0) " (${info.newCount.fa()} جدید)" else ""
+        }
+        val sub = if (!info.subscriptionActive) "اشتراک تمام شده؛ برای دیدن شمارهٔ صاحب بار شارژ کنید" else null
+
+        return NotificationCompat.Builder(context, CHANNEL_TRACKING)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("دریافت بار روشن است")
+            .setContentText(text)
+            .setSubText(sub)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setContentIntent(if ((info.nearbyCount ?: 0) > 0) openCargosIntent(context, 1) else openAppIntent(context))
+            .addAction(0, "مشاهدهٔ بارها", openCargosIntent(context, 3))
+            .addAction(0, "بار گرفتم، دیگه نفرست", stopIntent(context))
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
+    /** اعلان صدادار وقتی بار تازه‌ای در اطراف اعلام شد. */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showNewCargo(context: Context, newCount: Int, nearbyCount: Int) {
+        if (!canPost(context)) return
+        val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("${newCount.fa()} بار جدید در اطراف شما")
+            .setContentText("در مجموع ${nearbyCount.fa()} بار در ۱۰۰ کیلومتری شما. برای دیدن بزنید.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openCargosIntent(context, 4))
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_NEW_CARGO, n)
+    }
+
+    fun cancelNewCargo(context: Context) =
+        NotificationManagerCompat.from(context).cancel(ID_NEW_CARGO)
+
+    fun canPost(context: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+}

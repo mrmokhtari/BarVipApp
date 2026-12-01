@@ -1,0 +1,18 @@
+# پروکسی API اپ — همهٔ مسیرهای /app-api/... به index.php می‌رسند.
+# این فایل قواعد بازنویسی وردپرس را برای این پوشه کنار می‌گذارد.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /app-api/
+
+    # هاست‌های اشتراکی (PHP-FPM / CGI) هدر Authorization را به PHP نمی‌دهند
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # جلوی دسترسی مستقیم به فایل تنظیمات
+    RewriteRule ^config\.(inc|sample)\.php$ - [F,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

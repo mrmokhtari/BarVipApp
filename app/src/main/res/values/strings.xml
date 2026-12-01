@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_tracking">دریافت بار (دائمی)</string>
+    <string name="channel_tracking_desc">نمایش تعداد بارهای اطراف وقتی دریافت بار روشن است</string>
+    <string name="channel_new_cargo">بار جدید</string>
+    <string name="channel_new_cargo_desc">خبر دادن وقتی بار تازه‌ای در اطراف شما اعلام می‌شود</string>
+</resources>

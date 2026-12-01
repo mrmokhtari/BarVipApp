@@ -1,0 +1,60 @@
+package ir.ebjame.barvip.data
+
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Query
+
+interface ApiService {
+
+    // ---- ورود ----
+    @POST("auth/otp")
+    suspend fun requestOtp(@Body body: OtpRequest): OtpResponse
+
+    @POST("auth/verify")
+    suspend fun verifyOtp(@Body body: VerifyRequest): TokenResponse
+
+    @POST("auth/logout")
+    suspend fun logout(@Body body: RefreshRequest)
+
+    // ---- حساب ----
+    @GET("me")
+    suspend fun me(): Me
+
+    @GET("vehicles")
+    suspend fun vehicles(): List<Vehicle>
+
+    @PUT("me/vehicle")
+    suspend fun updateVehicle(@Body body: VehicleUpdate): Me
+
+    // ---- لوکیشن و بار ----
+    @POST("location")
+    suspend fun reportLocation(@Body body: LocationReport): LocationResponse
+
+    @GET("cargos")
+    suspend fun cargos(
+        @Query("lat") lat: Double,
+        @Query("lon") lon: Double,
+        @Query("radius") radiusKm: Int,
+    ): CargoListResponse
+
+    @POST("cargos/stop")
+    suspend fun stopTracking(): TrackingStatus
+
+    // ---- اشتراک و دعوت ----
+    @GET("plans")
+    suspend fun plans(): List<Plan>
+
+    @POST("payments")
+    suspend fun createPayment(@Body body: PaymentRequest): PaymentResponse
+
+    @GET("referrals")
+    suspend fun referrals(): Referrals
+}
+
+/** مسیر refresh جدا نگه داشته شده تا در Authenticator بدون حلقه صدا زده شود. */
+interface AuthRefreshService {
+    @POST("auth/refresh")
+    fun refresh(@Body body: RefreshRequest): retrofit2.Call<TokenResponse>
+}
