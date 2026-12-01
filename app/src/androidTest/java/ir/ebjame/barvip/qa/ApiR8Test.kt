@@ -209,8 +209,7 @@ class ApiR8Test {
 
 class VersionJsonR8Test {
     @Test fun decodesVersionJson() {
-        val v = ir.ebjame.barvip.data.AppJson.decodeFromString(
-            ir.ebjame.barvip.update.VersionInfo.serializer(),
+        val v = ir.ebjame.barvip.update.VersionJson.parse(
             """{"version_code":2,"version_name":"1.0.1","min_version_code":1,"url":"https://ebjame.ir/download/barvip.apk",
                "size_bytes":17832050,"sha256":"ab","cert_sha256":"cd","notes":"متن تغییرات"}""",
         )

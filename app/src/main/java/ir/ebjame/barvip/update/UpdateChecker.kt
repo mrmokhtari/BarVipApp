@@ -26,6 +26,12 @@ data class VersionInfo(
     val notes: String? = null,
 )
 
+/** تنها جای خواندن/نوشتن version.json (همین را آزمون R8 هم صدا می‌زند). */
+object VersionJson {
+    fun parse(json: String): VersionInfo = AppJson.decodeFromString(VersionInfo.serializer(), json)
+    fun encode(info: VersionInfo): String = AppJson.encodeToString(VersionInfo.serializer(), info)
+}
+
 sealed interface UpdateState {
     data object None : UpdateState
     /** نسخهٔ جدید هست؛ «دانلود» و «بعداً». */
@@ -63,7 +69,7 @@ class UpdateChecker(context: Context) {
             fetch()?.let { info ->
                 prefs.edit {
                     putLong(K_LAST, System.currentTimeMillis())
-                    putString(K_JSON, AppJson.encodeToString(VersionInfo.serializer(), info))
+                    putString(K_JSON, VersionJson.encode(info))
                     remove(K_DISMISSED)      // «بعداً» فقط تا بررسی بعدی اعتبار دارد
                 }
             }
@@ -85,7 +91,7 @@ class UpdateChecker(context: Context) {
     }
 
     private fun cached(): VersionInfo? = prefs.getString(K_JSON, null)?.let {
-        runCatching { AppJson.decodeFromString(VersionInfo.serializer(), it) }.getOrNull()
+        runCatching { VersionJson.parse(it) }.getOrNull()
     }
 
     private suspend fun fetch(): VersionInfo? = withContext(Dispatchers.IO) {
@@ -94,7 +100,7 @@ class UpdateChecker(context: Context) {
             http.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return@use null
                 val body = r.body?.string() ?: return@use null
-                AppJson.decodeFromString(VersionInfo.serializer(), body)
+                VersionJson.parse(body)
             }
         } catch (e: CancellationException) {
             throw e

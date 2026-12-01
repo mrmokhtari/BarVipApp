@@ -7,6 +7,7 @@
 # FakeApiService فقط مال نسخهٔ نمایشی است و در prod حذف شود.
 -keep class !ir.ebjame.barvip.data.FakeApiService**,ir.ebjame.barvip.data.** { *; }
 -keep class ir.ebjame.barvip.update.VersionInfo** { *; }
+-keep class ir.ebjame.barvip.update.VersionJson { *; }
 
 # ---- kotlinx.serialization ----
 -keepattributes *Annotation*, InnerClasses, Signature, Exceptions, EnclosingMethod
