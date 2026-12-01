@@ -24,6 +24,7 @@ object Notifications {
     const val ID_TRACKING = 1001
     const val ID_NEW_CARGO = 1002
     const val ID_NEED_VEHICLE = 1003
+    const val ID_FORCE_UPDATE = 1004
 
     const val EXTRA_OPEN = "open"
     const val OPEN_CARGOS = "cargos"
@@ -134,6 +135,21 @@ object Notifications {
             .setContentIntent(pi)
             .build()
         NotificationManagerCompat.from(context).notify(ID_NEED_VEHICLE, n)
+    }
+
+    /** به‌روزرسانی اجباری: دریافت بار متوقف شد تا راننده بی‌خبر نماند. */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showForceUpdate(context: Context) {
+        if (!canPost(context)) return
+        val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("اپ را به‌روز کنید")
+            .setContentText("دریافت بار متوقف شد. برای ادامه، نسخهٔ جدید اعلام بار ویژه را نصب کنید.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context))
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_FORCE_UPDATE, n)
     }
 
     fun cancelNewCargo(context: Context) =

@@ -1,0 +1,229 @@
+package ir.ebjame.barvip.qa
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import ir.ebjame.barvip.data.ApiService
+import ir.ebjame.barvip.data.LocationReport
+import ir.ebjame.barvip.data.MSG_UNAVAILABLE
+import ir.ebjame.barvip.data.Network
+import ir.ebjame.barvip.data.OtpRequest
+import ir.ebjame.barvip.data.PaymentRequest
+import ir.ebjame.barvip.data.RefreshRequest
+import ir.ebjame.barvip.data.TokenStore
+import ir.ebjame.barvip.data.VehicleUpdate
+import ir.ebjame.barvip.data.VerifyRequest
+import ir.ebjame.barvip.data.toAppError
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.concurrent.TimeUnit
+
+/**
+ * همهٔ مسیرهای API روی کد کوچک‌شده با R8 (build type «minifiedQa» = قواعد release).
+ * سرور ساختگی روی خود دستگاه پاسخ‌هایی با شکل docs/APP-DEVELOPER-NOTES.md می‌دهد.
+ * برای هر مسیر هم بدنهٔ ارسالی (نام فیلدها) و هم خوانده شدن پاسخ بررسی می‌شود.
+ */
+@RunWith(AndroidJUnit4::class)
+class ApiR8Test {
+
+    private lateinit var server: MockWebServer
+    private lateinit var api: ApiService
+    private val store = TestTokenStore(access = "a1", refresh = "r1")
+
+    @Before fun setUp() {
+        server = MockWebServer()
+        server.start()
+        api = Network.create(store, server.url("/app-api/v1/").toString())
+    }
+
+    @After fun tearDown() = server.shutdown()
+
+    private fun ok(json: String) = MockResponse().setHeader("Content-Type", "application/json; charset=utf-8").setBody(json)
+    private fun take(): RecordedRequest = server.takeRequest(5, TimeUnit.SECONDS)!!
+    private fun RecordedRequest.json() = JSONObject(body.readUtf8())
+
+    private val meJson = """{"chat_id":123456789,"platform":"BLE","name":"علی","phone":"09121234567",
+        "car_topic":12,"car_name":"نیسان","subscription_expires_at":1798000000,
+        "subscription_active":true,"tracking_active":false}"""
+
+    @Test fun authOtp() = runBlocking<Unit> {
+        server.enqueue(ok("""{"sent_via":"bale","bot_username":"ebjameBot","expires_in":120,"resend_after":60}"""))
+        val r = api.requestOtp(OtpRequest("09121234567"))
+        val req = take()
+        assertEquals("POST", req.method)
+        assertEquals("/app-api/v1/auth/otp", req.path)
+        assertNull("auth/* بدون توکن", req.getHeader("Authorization"))
+        assertEquals("09121234567", req.json().getString("phone"))
+        assertEquals("bale", r.sentVia); assertEquals("ebjameBot", r.botUsername)
+        assertEquals(120, r.expiresIn); assertEquals(60, r.resendAfter)
+    }
+
+    @Test fun authVerify() = runBlocking<Unit> {
+        server.enqueue(ok("""{"access_token":"A","refresh_token":"R","expires_in":900,"user":$meJson}"""))
+        val r = api.verifyOtp(VerifyRequest("09121234567", "123456", "Samsung A52"))
+        val body = take().json()
+        assertEquals("123456", body.getString("code"))
+        assertEquals("Samsung A52", body.getString("device_name"))
+        assertEquals("A", r.accessToken); assertEquals("R", r.refreshToken); assertEquals(900, r.expiresIn)
+        assertEquals(12, r.user!!.carTopic); assertEquals("نیسان", r.user!!.carName)
+    }
+
+    @Test fun authRefreshThroughAuthenticator_andLogout() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized","message":"منقضی"}"""))
+        server.enqueue(ok("""{"access_token":"a2","refresh_token":"r2","expires_in":900}"""))
+        server.enqueue(ok(meJson))
+        val me = api.me()
+        assertEquals("Bearer a1", take().getHeader("Authorization"))
+        val refresh = take()
+        assertEquals("/app-api/v1/auth/refresh", refresh.path)
+        assertEquals("r1", refresh.json().getString("refresh_token"))
+        assertEquals("Bearer a2", take().getHeader("Authorization"))
+        assertEquals("r2", store.refreshToken)
+        assertEquals(123456789L, me.chatId)
+
+        server.enqueue(MockResponse().setResponseCode(204))
+        api.logout(RefreshRequest("r2"))
+        val out = take()
+        assertEquals("/app-api/v1/auth/logout", out.path)
+        assertEquals("r2", out.json().getString("refresh_token"))
+    }
+
+    @Test fun meWithNulls() = runBlocking<Unit> {
+        server.enqueue(ok("""{"chat_id":1,"platform":"TEL","name":null,"phone":null,"car_topic":null,
+            "car_name":null,"subscription_expires_at":0,"subscription_active":false,"tracking_active":false}"""))
+        val me = api.me()
+        assertEquals("Bearer a1", take().getHeader("Authorization"))
+        assertNull(me.phone); assertNull(me.carTopic); assertFalse(me.subscriptionActive)
+    }
+
+    @Test fun vehiclesAndUpdate() = runBlocking<Unit> {
+        server.enqueue(ok("""[{"topic":12,"name":"نیسان"},{"topic":3,"name":"خاور"}]"""))
+        val list = api.vehicles()
+        assertEquals("/app-api/v1/vehicles", take().path)
+        assertEquals(2, list.size); assertEquals("خاور", list[1].name)
+
+        server.enqueue(ok(meJson))
+        api.updateVehicle(VehicleUpdate(12))
+        val req = take()
+        assertEquals("PUT", req.method)
+        assertEquals("/app-api/v1/me/vehicle", req.path)
+        assertEquals(12, req.json().getInt("car_topic"))
+    }
+
+    @Test fun location_sendsStartAndSince() = runBlocking<Unit> {
+        server.enqueue(ok("""{"tracking_active":true,"nearby_count":93,"new_count":2,"max_cargo_id":1682937,
+            "subscription_active":true,"next_report_after":60}"""))
+        val r = api.reportLocation(LocationReport(35.6892, 51.389, 12.5f, 1798000000, 1682930, start = true))
+        val body = take().json()
+        assertEquals(35.6892, body.getDouble("lat"), 1e-9)
+        assertEquals(1682930L, body.getLong("since_id"))
+        assertEquals(1798000000L, body.getLong("recorded_at"))
+        assertTrue("start باید همیشه فرستاده شود", body.getBoolean("start"))
+        assertEquals(93, r.nearbyCount); assertEquals(2, r.newCount)
+        assertEquals(1682937L, r.maxCargoId); assertEquals(60, r.nextReportAfter)
+
+        // گزارش خودکار: start=false هم باید در بدنه باشد؛ since_id خالی فرستاده نشود
+        server.enqueue(ok("""{"tracking_active":false,"nearby_count":0,"new_count":0,"max_cargo_id":null,
+            "subscription_active":true,"next_report_after":60}"""))
+        val r2 = api.reportLocation(LocationReport(35.0, 51.0, null, 1798000060, null, start = false))
+        val b2 = take().json()
+        assertTrue(b2.has("start")); assertFalse(b2.getBoolean("start"))
+        assertFalse(b2.has("since_id"))
+        assertFalse(r2.trackingActive)
+    }
+
+    @Test fun cargos_withAndWithoutCoords() = runBlocking<Unit> {
+        val json = """{"total":2,"subscription_active":false,"max_cargo_id":1682937,"items":[
+            {"id":1682937,"from_place":"تهران","to_place":"قم","from_lat":35.68,"from_lon":51.38,"distance_km":4.7,
+             "car_name":"نیسان","weight":"2.5","fare":"توافقی","phone":null,"description":"تماس ***","verified":true,"created_at":1798000000},
+            {"id":1682930,"from_place":null,"to_place":null,"from_lat":35.7,"from_lon":51.4,"distance_km":9.1,
+             "car_name":null,"weight":null,"fare":null,"phone":null,"description":null,"verified":false,"created_at":1797990000}]}"""
+        server.enqueue(ok(json))
+        val r = api.cargos(35.68, 51.38, 100)
+        assertEquals("/app-api/v1/cargos?lat=35.68&lon=51.38&radius=100", take().path)
+        assertEquals(2, r.total); assertFalse(r.subscriptionActive)
+        assertEquals("توافقی", r.items[0].fare); assertNull(r.items[0].phone); assertTrue(r.items[0].verified)
+        assertNull(r.items[1].fromPlace); assertEquals(9.1, r.items[1].distanceKm, 1e-9)
+
+        server.enqueue(ok(json))
+        api.cargos(null, null, 100)
+        assertEquals("/app-api/v1/cargos?radius=100", take().path)
+    }
+
+    @Test fun stop() = runBlocking<Unit> {
+        server.enqueue(ok("""{"tracking_active":false}"""))
+        val r = api.stopTracking()
+        val req = take()
+        assertEquals("POST", req.method); assertEquals("/app-api/v1/cargos/stop", req.path)
+        assertFalse(r.trackingActive)
+    }
+
+    @Test fun plansAndPayment() = runBlocking<Unit> {
+        server.enqueue(ok("""[{"id":"m1","title":"یک ماهه","days":30,"price_toman":200000,"description":null},
+            {"id":"m3","title":"سه ماهه","days":90,"price_toman":550000,"description":"۷ روز هدیه"}]"""))
+        val plans = api.plans()
+        assertEquals(550000L, plans[1].priceToman); assertNull(plans[0].description)
+        take()
+
+        server.enqueue(ok("""{"payment_id":"p_94ynitdb","pay_url":"https://ebjame.ir/request/?amount=550000&id=1&pid=p_94ynitdb"}"""))
+        val p = api.createPayment(PaymentRequest("m3"))
+        val body = take().json()
+        assertEquals("m3", body.getString("plan_id"))
+        assertEquals("return_url باید همیشه فرستاده شود", "barvip://payment/result", body.getString("return_url"))
+        assertEquals("p_94ynitdb", p.paymentId)
+    }
+
+    @Test fun referrals() = runBlocking<Unit> {
+        server.enqueue(ok("""{"invite_link_bale":"https://ble.ir/ebjameBot?start=In1","invite_link_telegram":"",
+            "invited_count":65,"total_profit":480000,"is_presenter":true,"first_charge_percent":50,"charge_percent":20,
+            "items":[{"name":"علی ر.","charge":550000,"profit":110000}]}"""))
+        val r = api.referrals()
+        take()
+        assertEquals("", r.inviteLinkTelegram); assertTrue(r.isPresenter)
+        assertEquals(50, r.firstChargePercent); assertEquals(20, r.chargePercent)
+        assertEquals(110000L, r.items[0].profit)
+    }
+
+    @Test fun errorBodies() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"bot_blocked","message":"ربات را باز کنید"}"""))
+        val e1 = runCatching { api.requestOtp(OtpRequest("0912")) }.exceptionOrNull()!!.toAppError()
+        assertEquals("bot_blocked", e1.code); assertEquals("ربات را باز کنید", e1.message)
+
+        server.enqueue(MockResponse().setResponseCode(404))           // سرویس خاموش: بدون بدنه
+        val e2 = runCatching { api.vehicles() }.exceptionOrNull()!!.toAppError()
+        assertTrue(e2.serviceUnavailable); assertEquals(MSG_UNAVAILABLE, e2.message)
+
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertTrue(runCatching { api.plans() }.exceptionOrNull()!!.toAppError().serviceUnavailable)
+    }
+}
+
+class VersionJsonR8Test {
+    @Test fun decodesVersionJson() {
+        val v = ir.ebjame.barvip.data.AppJson.decodeFromString(
+            ir.ebjame.barvip.update.VersionInfo.serializer(),
+            """{"version_code":2,"version_name":"1.0.1","min_version_code":1,"url":"https://ebjame.ir/download/barvip.apk",
+               "size_bytes":17832050,"sha256":"ab","cert_sha256":"cd","notes":"متن تغییرات"}""",
+        )
+        assertEquals(2, v.versionCode); assertEquals(1, v.minVersionCode)
+        assertEquals("https://ebjame.ir/download/barvip.apk", v.url); assertEquals("متن تغییرات", v.notes)
+    }
+}
+
+class TestTokenStore(access: String?, refresh: String?) : TokenStore {
+    @Volatile override var accessToken: String? = access
+        private set
+    @Volatile override var refreshToken: String? = refresh
+        private set
+    override fun saveTokens(access: String, refresh: String) { accessToken = access; refreshToken = refresh }
+    override fun clear() { accessToken = null; refreshToken = null }
+}

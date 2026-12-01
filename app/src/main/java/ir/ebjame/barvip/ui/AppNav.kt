@@ -16,7 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import ir.ebjame.barvip.BarVipApp
 import ir.ebjame.barvip.BuildConfig
+import ir.ebjame.barvip.data.TrackingState
+import ir.ebjame.barvip.notify.Notifications
+import ir.ebjame.barvip.update.UpdateState
+import ir.ebjame.barvip.update.VersionInfo
+import ir.ebjame.barvip.util.faDigits
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.style.TextAlign
 import ir.ebjame.barvip.data.PaymentCheck
 import ir.ebjame.barvip.util.daysLeft
 import ir.ebjame.barvip.util.fa
@@ -38,6 +50,45 @@ import ir.ebjame.barvip.ui.referral.ReferralScreen
 import ir.ebjame.barvip.ui.vehicle.VehicleScreen
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+@Composable
+private fun UpdateDialog(info: VersionInfo, onDownload: () -> Unit, onLater: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onLater,
+        title = { Text("نسخهٔ جدید آمده" + (info.versionName?.let { " (${it.faDigits()})" } ?: "")) },
+        text = { Text(info.notes?.takeIf { it.isNotBlank() } ?: "نسخهٔ جدید اعلام بار ویژه آماده است.") },
+        confirmButton = { TextButton(onClick = onDownload) { Text("دانلود") } },
+        dismissButton = { TextButton(onClick = onLater) { Text("بعداً") } },
+    )
+}
+
+/** به‌روزرسانی اجباری: بدون «بعداً»؛ اپ تا نصب نسخهٔ جدید کار نمی‌کند. */
+@Composable
+private fun ForceUpdateScreen(info: VersionInfo) {
+    val context = LocalContext.current
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("نسخهٔ جدید آمده", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(
+            info.notes?.takeIf { it.isNotBlank() } ?: "برای ادامهٔ کار باید نسخهٔ جدید اعلام بار ویژه را نصب کنید.",
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "تا نصب نسخهٔ جدید، اپ و دریافت بار کار نمی‌کنند.",
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error,
+        )
+        Button(onClick = { context.openDownload(info.url) }, modifier = Modifier.fillMaxWidth()) { Text("دانلود") }
+    }
+}
+
+/** «دانلود» فقط آدرس را در مرورگر باز می‌کند (نصب درون‌اپی نداریم). */
+private fun android.content.Context.openDownload(url: String?) {
+    val safe = url?.takeIf { it.startsWith("https://") } ?: "https://ebjame.ir/download/barvip.apk"
+    openUrl(safe)
+}
 
 sealed interface PayUi {
     data object Checking : PayUi
@@ -147,6 +198,31 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
     }
 
     payUi?.let { p -> PaymentDialog(p, onClose = { payUi = null }) }
+
+    // ---- نسخهٔ جدید (version.json روی هاست سایت؛ هر ۶ ساعت، بی‌صدا در صورت خطا) ----
+    val updates = (context.applicationContext as BarVipApp).updates
+    var update by remember { mutableStateOf(updates.cachedState()) }
+    LifecycleResumeEffect(Unit) {
+        val job = scope.launch {
+            val st = updates.checkIfDue()
+            if (st is UpdateState.Forced && update !is UpdateState.Forced) {
+                // اپ تا به‌روزرسانی کار نمی‌کند؛ سرویس پس‌زمینه هم بسته شود و راننده خبردار شود
+                if (TrackingState.state.value.running) Notifications.showForceUpdate(context)
+                LocationTrackingService.stop(context, notifyServer = false)
+            }
+            update = st
+        }
+        onPauseOrDispose { job.cancel() }
+    }
+    when (val u = update) {
+        is UpdateState.Forced -> { ForceUpdateScreen(u.info); return }
+        is UpdateState.Optional -> UpdateDialog(
+            u.info,
+            onDownload = { context.openDownload(u.info.url); updates.dismiss(u.info); update = UpdateState.None },
+            onLater = { updates.dismiss(u.info); update = UpdateState.None },
+        )
+        UpdateState.None -> Unit
+    }
 
     NavHost(navController = nav, startDestination = if (loggedIn) Routes.HOME else Routes.LOGIN) {
         composable(Routes.LOGIN) {

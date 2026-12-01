@@ -22,8 +22,30 @@ android {
         // ربات‌های تننت ۱ برای not_registered و bot_blocked (پاسخ سرور اسم ربات را ندارد)
         buildConfigField("String", "BOT_URL_BALE", "\"https://ble.ir/ebjameBot\"")
         buildConfigField("String", "BOT_URL_TELEGRAM", "\"https://t.me/elamebarvipbot\"")
+        // فایل نسخهٔ جدید روی هاست سایت (جزو API نیست؛ بدون توکن و بدون پروکسی)
+        buildConfigField("String", "VERSION_INFO_URL", "\"https://ebjame.ir/download/version.json\"")
         // شعاع جست‌وجوی بار به کیلومتر (همان قاعدهٔ VIPSENDBARS)
         buildConfigField("int", "SEARCH_RADIUS_KM", "100")
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // ---- امضای release ----
+    // keystore و رمزها فقط در GitHub Secrets هستند؛ workflow آن‌ها را در این متغیرهای محیطی می‌گذارد.
+    // هرگز keystore یا رمز را در مخزن نگذارید.
+    val releaseKeystore = System.getenv("BARVIP_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("BARVIP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BARVIP_KEY_ALIAS")
+                keyPassword = System.getenv("BARVIP_KEY_PASSWORD")
+                enableV1Signing = false     // minSdk 26: v1 لازم نیست
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     flavorDimensions += "mode"
@@ -51,12 +73,25 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // بدون keystore (مثلاً روی سیستم توسعه) release امضا نمی‌شود و قابل نصب نیست
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // همان R8 و قواعد release، با امضای debug؛ فقط برای آزمون مسیرهای API روی کد کوچک‌شده
+        create("minifiedQa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".qa"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFile("proguard-qa-rules.pro")
+            testProguardFiles("proguard-test-rules.pro")
         }
     }
+    if (project.hasProperty("qa")) testBuildType = "minifiedQa"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -90,9 +125,15 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
-    implementation(libs.okhttp.logging)
+    // لاگ شبکه فقط در debug؛ در release اصلاً داخل APK نیست
+    debugImplementation(libs.okhttp.logging)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.okhttp.mockwebserver)
 }

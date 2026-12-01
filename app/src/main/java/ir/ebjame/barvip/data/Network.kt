@@ -10,7 +10,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Route
-import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -27,16 +26,13 @@ val AppJson = Json {
 object Network {
 
     fun create(store: TokenStore, baseUrl: String = BuildConfig.API_BASE_URL): ApiService {
-        val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
-            else HttpLoggingInterceptor.Level.NONE
-        }
+        val logging = networkLoggingInterceptors()   // فقط در debug چیزی دارد
         val converter = AppJson.asConverterFactory("application/json; charset=utf-8".toMediaType())
 
         // کلاینت جدا برای refresh (بدون Authenticator تا حلقه درست نشود)
         val refreshApi = Retrofit.Builder()
             .baseUrl(baseUrl)
-            .client(baseClient().addInterceptor(logging).build())
+            .client(baseClient().apply { logging.forEach { addInterceptor(it) } }.build())
             .addConverterFactory(converter)
             .build()
             .create(AuthRefreshService::class.java)
@@ -45,7 +41,7 @@ object Network {
         val client = baseClient()
             .addInterceptor(AuthInterceptor(store, refresher))
             .authenticator(TokenAuthenticator(refresher))
-            .addInterceptor(logging)
+            .apply { logging.forEach { addInterceptor(it) } }
             .build()
 
         return Retrofit.Builder()

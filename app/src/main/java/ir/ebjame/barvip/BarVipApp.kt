@@ -6,6 +6,7 @@ import ir.ebjame.barvip.data.Network
 import ir.ebjame.barvip.data.Repository
 import ir.ebjame.barvip.data.SessionStore
 import ir.ebjame.barvip.notify.Notifications
+import ir.ebjame.barvip.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 class BarVipApp : Application() {
 
     lateinit var repository: Repository
+        private set
+    lateinit var updates: UpdateChecker
         private set
 
     /** برای کارهای کوتاهی که نباید با بسته شدن یک صفحه لغو شوند (مثل خبر دادن توقف به سرور). */
@@ -23,6 +26,7 @@ class BarVipApp : Application() {
         val session = SessionStore(this)
         val api = if (BuildConfig.DEMO_MODE) FakeApiService() else Network.create(session)
         repository = Repository(api, session)
+        updates = UpdateChecker(this)
         Notifications.createChannels(this)
     }
 }

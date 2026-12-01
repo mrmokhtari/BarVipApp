@@ -9,49 +9,126 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  # ۱) تست واحد (single-flight refresh و ...) و APKهای debug برای آزمون
+  test-and-debug:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      # ران‌های ubuntu-latest خودشان Android SDK دارند (ANDROID_HOME)؛ AGP بستهٔ کم را خودش دانلود می‌کند
-      - name: Android SDK info
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-
+        with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-
-      - name: Unit tests, then build demo and prod debug APKs
+      - name: Unit tests + demo/prod debug APKs
         run: |
           chmod +x gradlew
           set -o pipefail
           ./gradlew --no-daemon testProdDebugUnitTest assembleDemoDebug assembleProdDebug 2>&1 | tee build.log
-
-      - name: Publish APKs to the "apk" branch
+      - name: Collect
         if: always()
         run: |
-          mkdir -p out
-          cp app/build/outputs/apk/demo/debug/*.apk out/BarVIP-demo.apk 2>/dev/null || true
-          cp app/build/outputs/apk/prod/debug/*.apk out/BarVIP-prod.apk 2>/dev/null || true
-          cp build.log out/build.log 2>/dev/null || echo "no build log" > out/build.log
           mkdir -p out/test-results
+          cp app/build/outputs/apk/demo/debug/*.apk out/BarVIP-demo-debug.apk 2>/dev/null || true
+          cp app/build/outputs/apk/prod/debug/*.apk out/BarVIP-prod-debug.apk 2>/dev/null || true
           cp app/build/test-results/testProdDebugUnitTest/*.xml out/test-results/ 2>/dev/null || true
+          cp build.log out/build.log 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: debug, path: out/ }
+
+  # ۲) همهٔ مسیرهای API روی کد کوچک‌شده با R8 (قواعد release) در شبیه‌ساز اندروید
+  r8-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build minified app + tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -Pqa assembleProdMinifiedQa assembleProdMinifiedQaAndroidTest
+      - name: Run API tests on emulator (R8 build)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: ./gradlew --no-daemon -Pqa connectedProdMinifiedQaAndroidTest
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p r8
+          cp -r app/build/outputs/androidTest-results r8/ 2>/dev/null || true
+          find app/build -path '*androidTest-results*' -name '*.xml' -exec cp {} r8/ \; 2>/dev/null || true
+          cp app/build/outputs/mapping/prodMinifiedQa/mapping.txt r8/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: r8-check, path: r8/ }
+
+  # ۳) نسخهٔ release امضاشده (فقط وقتی کلید در GitHub Secrets هست و دو مرحلهٔ قبل موفق بوده‌اند)
+  release:
+    needs: [test-and-debug, r8-check]
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.BARVIP_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: No signing key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::BARVIP_KEYSTORE_BASE64 در GitHub Secrets نیست؛ release ساخته نشد."
+      - name: Build signed release
+        if: env.HAS_KEY == 'true'
+        env:
+          BARVIP_KEYSTORE_BASE64: ${{ secrets.BARVIP_KEYSTORE_BASE64 }}
+          BARVIP_KEYSTORE_PASSWORD: ${{ secrets.BARVIP_KEYSTORE_PASSWORD }}
+          BARVIP_KEY_ALIAS: ${{ secrets.BARVIP_KEY_ALIAS }}
+          BARVIP_KEY_PASSWORD: ${{ secrets.BARVIP_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export BARVIP_KEYSTORE_PATH="$RUNNER_TEMP/barvip-release.jks"
+          echo "$BARVIP_KEYSTORE_BASE64" | base64 -d > "$BARVIP_KEYSTORE_PATH"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleProdRelease
+          rm -f "$BARVIP_KEYSTORE_PATH"
+
+          VERSION_NAME=$(grep -E 'versionName *= *"' app/build.gradle.kts | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p release
+          cp app/build/outputs/apk/prod/release/app-prod-release.apk "release/BarVIP-${VERSION_NAME}.apk"
+
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "release/BarVIP-${VERSION_NAME}.apk" | tee release/signature.txt
+          "$BT/aapt2" dump badging "release/BarVIP-${VERSION_NAME}.apk" | grep -E "^package|application-debuggable" | tee release/badging.txt || true
+          ( cd release && sha256sum "BarVIP-${VERSION_NAME}.apk" > "BarVIP-${VERSION_NAME}.apk.sha256" )
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: BarVIP-${{ env.VERSION_NAME }}
+          path: release/
+
+  # ۴) همهٔ خروجی‌ها در شاخهٔ apk (برای دانلود بدون حساب Actions)
+  publish:
+    needs: [test-and-debug, r8-check, release]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out }
+      - name: Push to "apk" branch
+        run: |
           cd out
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -q -m "APK build ${GITHUB_SHA::7}"
+          git commit -q -m "Build ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" apk
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: apks
-          path: out/

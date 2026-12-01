@@ -54,7 +54,8 @@ class LocationTrackingService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
 
-        if (!Permissions.hasLocation(this) || !repository.session.loggedIn.value) {
+        val forcedUpdate = (application as BarVipApp).updates.isForced()
+        if (!Permissions.hasLocation(this) || !repository.session.loggedIn.value || forcedUpdate) {
             stopSelf()
             return START_NOT_STICKY
         }

@@ -11,3 +11,8 @@
 *.keystore
 *.jks
 server/wordpress-proxy/app-api/config.inc.php
+
+# کلید امضای release هرگز در مخزن نباشد
+keystore/
+*.p12
+signing-backup/
