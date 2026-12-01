@@ -23,9 +23,11 @@ object Notifications {
     const val CHANNEL_NEW_CARGO = "new_cargo"
     const val ID_TRACKING = 1001
     const val ID_NEW_CARGO = 1002
+    const val ID_NEED_VEHICLE = 1003
 
     const val EXTRA_OPEN = "open"
     const val OPEN_CARGOS = "cargos"
+    const val OPEN_VEHICLE = "vehicle"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -105,13 +107,33 @@ object Notifications {
         if (!canPost(context)) return
         val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
             .setSmallIcon(R.drawable.ic_truck)
-            .setContentTitle("${newCount.fa()} بار جدید در اطراف شما")
+            .setContentTitle("${newCount.fa()} بار جدید نزدیک شما")
             .setContentText("در مجموع ${nearbyCount.fa()} بار در ۱۰۰ کیلومتری شما. برای دیدن بزنید.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openCargosIntent(context, 4))
             .build()
         NotificationManagerCompat.from(context).notify(ID_NEW_CARGO, n)
+    }
+
+    /** 409 no_vehicle: لمس اعلان صفحهٔ انتخاب وسیله را باز می‌کند. */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showNeedVehicle(context: Context) {
+        if (!canPost(context)) return
+        val i = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN, OPEN_VEHICLE)
+        }
+        val pi = PendingIntent.getActivity(context, 5, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("نوع وسیله انتخاب نشده")
+            .setContentText("دریافت بار متوقف شد. برای انتخاب نوع وسیله بزنید.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_NEED_VEHICLE, n)
     }
 
     fun cancelNewCargo(context: Context) =

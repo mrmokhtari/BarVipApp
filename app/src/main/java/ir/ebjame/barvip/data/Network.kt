@@ -3,6 +3,7 @@ package ir.ebjame.barvip.data
 import ir.ebjame.barvip.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
+import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,35 +19,37 @@ import java.util.concurrent.TimeUnit
 
 val AppJson = Json {
     ignoreUnknownKeys = true
-    explicitNulls = false
+    encodeDefaults = true      // return_url و start باید همیشه فرستاده شوند
+    explicitNulls = false      // فیلدهای null (مثل since_id اول) فرستاده نمی‌شوند
     coerceInputValues = true
 }
 
 object Network {
 
-    fun create(session: SessionStore): ApiService {
+    fun create(store: TokenStore, baseUrl: String = BuildConfig.API_BASE_URL): ApiService {
         val logging = HttpLoggingInterceptor().apply {
-            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC
             else HttpLoggingInterceptor.Level.NONE
         }
         val converter = AppJson.asConverterFactory("application/json; charset=utf-8".toMediaType())
 
         // کلاینت جدا برای refresh (بدون Authenticator تا حلقه درست نشود)
         val refreshApi = Retrofit.Builder()
-            .baseUrl(BuildConfig.API_BASE_URL)
+            .baseUrl(baseUrl)
             .client(baseClient().addInterceptor(logging).build())
             .addConverterFactory(converter)
             .build()
             .create(AuthRefreshService::class.java)
 
+        val refresher = TokenRefresher(store, refreshApi)
         val client = baseClient()
-            .addInterceptor(AuthInterceptor(session))
-            .authenticator(TokenAuthenticator(session, refreshApi))
+            .addInterceptor(AuthInterceptor(store, refresher))
+            .authenticator(TokenAuthenticator(refresher))
             .addInterceptor(logging)
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(BuildConfig.API_BASE_URL)
+            .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(converter)
             .build()
@@ -55,55 +58,76 @@ object Network {
 
     private fun baseClient() = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
 }
 
-private class AuthInterceptor(private val session: SessionStore) : Interceptor {
+private fun isAuthPath(req: Request) = req.url.encodedPath.contains("/auth/")
+
+/**
+ * تنها جایی که auth/refresh صدا زده می‌شود (single-flight).
+ *
+ * سرور اگر refresh token قبلی دوباره استفاده شود همهٔ نشست‌های راننده را باطل می‌کند، پس:
+ * - همهٔ درخواست‌ها (UI و سرویس پس‌زمینه) پشت یک قفل منتظر می‌مانند؛
+ * - هر کس بعد از قفل ببیند توکن عوض شده، از همان توکن جدید استفاده می‌کند و refresh نمی‌زند؛
+ * - توکن جدید قبل از برگرداندن ذخیره می‌شود.
+ */
+class TokenRefresher(private val store: TokenStore, private val api: AuthRefreshService) {
+    private val lock = Any()
+
+    /**
+     * یک access token معتبر برمی‌گرداند یا null.
+     * failedAccess همان توکنی است که 401 گرفته (یا null وقتی اصلاً توکنی در حافظه نبود).
+     */
+    fun freshAccessToken(failedAccess: String?): String? = synchronized(lock) {
+        val current = store.accessToken
+        if (current != null && current != failedAccess) return current
+        val refresh = store.refreshToken ?: return null
+        try {
+            val r = api.refresh(RefreshRequest(refresh)).execute()
+            val body = r.body()
+            when {
+                r.isSuccessful && body != null -> {
+                    store.saveTokens(body.accessToken, body.refreshToken)
+                    body.accessToken
+                }
+                // فقط 401 یعنی خروج از حساب؛ 404، 503، 5xx یعنی توکن‌ها بمانند و بعداً دوباره تلاش شود
+                r.code() == 401 -> { store.clear(); null }
+                else -> null
+            }
+        } catch (e: IOException) {
+            null
+        }
+    }
+}
+
+private class AuthInterceptor(
+    private val store: TokenStore,
+    private val refresher: TokenRefresher,
+) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val req = chain.request()
-        val token = session.accessToken
-        if (token == null || req.url.encodedPath.contains("/auth/")) return chain.proceed(req)
+        if (isAuthPath(req)) return chain.proceed(req)
+        // بعد از باز شدن دوبارهٔ اپ access در حافظه نیست: از همان مسیر single-flight یک refresh
+        var token = store.accessToken
+        if (token == null && store.refreshToken != null) token = refresher.freshAccessToken(null)
+        if (token == null) return chain.proceed(req)
         return chain.proceed(req.newBuilder().header("Authorization", "Bearer $token").build())
     }
 }
 
-/** وقتی سرور 401 داد، یک بار توکن را تازه می‌کند و درخواست را تکرار می‌کند. */
-private class TokenAuthenticator(
-    private val session: SessionStore,
-    private val refreshApi: AuthRefreshService,
-) : Authenticator {
-
-    private val lock = Any()
+/** وقتی سرور 401 داد، یک بار (از مسیر single-flight) توکن را تازه می‌کند و درخواست را تکرار می‌کند. */
+private class TokenAuthenticator(private val refresher: TokenRefresher) : Authenticator {
 
     override fun authenticate(route: Route?, response: Response): Request? {
-        if (response.request.url.encodedPath.contains("/auth/")) return null
-        if (responseCount(response) >= 2) return null
-
-        synchronized(lock) {
-            val sentToken = response.request.header("Authorization")?.removePrefix("Bearer ")
-            val current = session.accessToken
-            // اگر نخ دیگری در این فاصله توکن را تازه کرده، با همان دوباره بفرست
-            if (current != null && current != sentToken) {
-                return response.request.newBuilder().header("Authorization", "Bearer $current").build()
-            }
-            val refresh = session.refreshToken ?: return null
-            return try {
-                val r = refreshApi.refresh(RefreshRequest(refresh)).execute()
-                val body = r.body()
-                if (r.isSuccessful && body != null) {
-                    session.saveTokens(body)
-                    response.request.newBuilder()
-                        .header("Authorization", "Bearer ${body.accessToken}").build()
-                } else {
-                    if (r.code() == 401 || r.code() == 403) session.clear()
-                    null
-                }
-            } catch (e: IOException) {
-                null
-            }
-        }
+        if (isAuthPath(response.request)) return null
+        if (responseCount(response) >= 2) return null       // باز هم 401 → صفحهٔ ورود
+        val sent = response.request.header("Authorization")?.removePrefix("Bearer ")
+        val fresh = refresher.freshAccessToken(sent) ?: return null
+        if (fresh == sent) return null
+        return response.request.newBuilder().header("Authorization", "Bearer $fresh").build()
     }
 
     private fun responseCount(response: Response): Int {
@@ -115,24 +139,40 @@ private class TokenAuthenticator(
 }
 
 /** خطای قابل نمایش: code کد ماشینی سرور (مثلاً not_registered) و message متن فارسی. */
-data class AppError(val code: String?, val httpStatus: Int?, val message: String)
+data class AppError(val code: String?, val httpStatus: Int?, val message: String) {
+    /** سرویس خاموش یا در دسترس نیست (404/503 بدون بدنه، 502 پروکسی، خطای شبکه). */
+    val serviceUnavailable: Boolean get() = code == SERVICE_UNAVAILABLE
+}
+
+const val SERVICE_UNAVAILABLE = "service_unavailable"
+const val MSG_UNAVAILABLE = "سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره امتحان کنید."
 
 /** بدنهٔ خطا فقط یک بار قابل خواندن است، پس همهٔ تبدیل‌ها فقط از اینجا انجام می‌شود. */
 fun Throwable.toAppError(): AppError = when (this) {
     is HttpException -> {
-        val parsed = runCatching {
-            response()?.errorBody()?.string()?.let { AppJson.decodeFromString(ApiError.serializer(), it) }
-        }.getOrNull()
-        val fallback = when (code()) {
-            401 -> "نشست شما تمام شده؛ دوباره وارد شوید."
-            402 -> "اشتراک شما تمام شده است."
-            404 -> "پیدا نشد."
-            429 -> "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید."
-            in 500..599 -> "سرور در دسترس نیست؛ کمی بعد دوباره امتحان کنید."
-            else -> "خطا (${code()})"
+        val raw = runCatching { response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        val parsed = raw.takeIf { it.isNotBlank() }?.let {
+            runCatching { AppJson.decodeFromString(ApiError.serializer(), it) }.getOrNull()
         }
-        AppError(parsed?.error, code(), parsed?.message ?: fallback)
+        val status = code()
+        when {
+            parsed != null && parsed.error.isNotBlank() ->
+                AppError(parsed.error, status, parsed.message ?: fallbackMessage(status))
+            // بدون بدنهٔ قراردادی: 404 و 503 یعنی سرویس خاموش است؛ 502 یعنی پروکسی به سرور نرسید
+            status == 404 || status == 503 || status == 502 ->
+                AppError(SERVICE_UNAVAILABLE, status, MSG_UNAVAILABLE)
+            else -> AppError(null, status, fallbackMessage(status))
+        }
     }
-    is IOException -> AppError(null, null, "اتصال اینترنت برقرار نیست.")
+    is IOException -> AppError(SERVICE_UNAVAILABLE, null, MSG_UNAVAILABLE)
+    is kotlinx.serialization.SerializationException ->
+        AppError(null, null, "پاسخ سرور قابل خواندن نبود؛ کمی بعد دوباره امتحان کنید.")
     else -> AppError(null, null, message ?: "خطای ناشناخته")
+}
+
+private fun fallbackMessage(status: Int) = when (status) {
+    401 -> "نشست شما تمام شده؛ دوباره وارد شوید."
+    429 -> "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید."
+    in 500..599 -> "خطای سرور؛ کمی بعد دوباره امتحان کنید."
+    else -> "خطا ($status)"
 }

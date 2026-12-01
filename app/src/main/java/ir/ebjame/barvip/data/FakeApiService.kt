@@ -1,6 +1,8 @@
 package ir.ebjame.barvip.data
 
 import kotlinx.coroutines.delay
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -33,6 +35,9 @@ class FakeApiService : ApiService {
     private val cargos = mutableListOf<FakeCargo>()
     private var center: Pair<Double, Double>? = null
     private var nextId = 884200L
+    private var stopped = true          // مثل سرور: فقط گزارش start=true بعد از توقف روشن می‌کند
+    private var lastLat: Double? = null
+    private var lastLon: Double? = null
     private var lastSpawn = 0L
 
     private val places = listOf(
@@ -71,6 +76,12 @@ class FakeApiService : ApiService {
 
     override suspend fun reportLocation(body: LocationReport): LocationResponse {
         delay(400)
+        if (body.start) stopped = false
+        if (stopped) {
+            me = me.copy(trackingActive = false)
+            return LocationResponse(false, 0, 0, null, me.subscriptionActive, 60)
+        }
+        lastLat = body.lat; lastLon = body.lon
         ensureCargos(body.lat, body.lon)
         me = me.copy(trackingActive = true)
         val near = nearby(body.lat, body.lon)
@@ -85,8 +96,15 @@ class FakeApiService : ApiService {
         )
     }
 
-    override suspend fun cargos(lat: Double, lon: Double, radiusKm: Int): CargoListResponse {
+    override suspend fun cargos(lat: Double?, lon: Double?, radiusKm: Int?): CargoListResponse {
         delay(500)
+        val la = lat ?: lastLat
+        val lo = lon ?: lastLon
+        if (la == null || lo == null) throw apiError(409, "no_location", "اول دریافت بار را شروع کنید تا لوکیشن شما ثبت شود.")
+        return cargoList(la, lo, radiusKm ?: 100)
+    }
+
+    private fun cargoList(lat: Double, lon: Double, radiusKm: Int): CargoListResponse {
         ensureCargos(lat, lon)
         val active = me.subscriptionExpiresAt > now
         val items = nearby(lat, lon, radiusKm.toDouble())
@@ -101,7 +119,7 @@ class FakeApiService : ApiService {
     }
 
     override suspend fun stopTracking(): TrackingStatus {
-        delay(200); me = me.copy(trackingActive = false); return TrackingStatus(false)
+        delay(200); stopped = true; me = me.copy(trackingActive = false); return TrackingStatus(false)
     }
 
     override suspend fun plans(): List<Plan> {
@@ -128,6 +146,7 @@ class FakeApiService : ApiService {
             inviteLinkTelegram = "https://ebjame.ir/?demo-invite-telegram",
             inviteLinkBale = "https://ebjame.ir/?demo-invite-bale",
             invitedCount = 3, totalProfit = 174_000,
+            isPresenter = false, firstChargePercent = 20, chargePercent = 20,
             items = listOf(
                 ReferralItem("حسین م.", 580_000, 116_000),
                 ReferralItem("رضا ک.", 290_000, 58_000),
@@ -135,6 +154,14 @@ class FakeApiService : ApiService {
             ),
         )
     }
+
+    private fun apiError(code: Int, error: String, message: String) = retrofit2.HttpException(
+        retrofit2.Response.error<Any>(
+            code,
+            """{"error":"$error","message":"$message"}"""
+                .toResponseBody("application/json; charset=utf-8".toMediaType()),
+        )
+    )
 
     // ---- ساخت بارهای فرضی ----
 

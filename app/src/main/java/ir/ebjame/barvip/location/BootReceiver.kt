@@ -22,9 +22,7 @@ class BootReceiver : BroadcastReceiver() {
         if (!Permissions.hasLocation(context) || !Permissions.hasBackgroundLocation(context)) return
 
         try {
-            ContextCompat.startForegroundService(
-                context, Intent(context, LocationTrackingService::class.java)
-            )
+            LocationTrackingService.resume(context)     // ادامه با start=false
         } catch (e: Exception) {
             Log.w("BarVipBoot", "could not restart tracking", e)
         }

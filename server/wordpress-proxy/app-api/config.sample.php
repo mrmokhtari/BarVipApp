@@ -1,13 +1,17 @@
 <?php
-// این فایل را با نام config.inc.php کپی کنید و مقدارها را عوض کنید.
+// این فایل را با نام config.inc.php کپی کنید و مقدارها را بگذارید.
 // config.inc.php را هیچ‌وقت در گیت یا جای عمومی نگذارید.
 if (!defined('BARVIP_PROXY')) { http_response_code(404); exit; }
 
 return [
-    // مقصد واقعی (بدون / آخر). اپ v1/... را به انتهای آن اضافه می‌کند.
+    // مقصد واقعی (بدون / آخر). پروکسی v1/... را به انتهای آن اضافه می‌کند.
     'upstream'  => 'https://api.ebjame.ir/app',
 
-    // رمز مشترک با CargoApi: سرور فقط درخواست‌هایی را می‌پذیرد که این هدر را دارند.
-    // یک رشتهٔ تصادفی بلند بسازید (مثلاً با: php -r "echo bin2hex(random_bytes(32));")
-    'proxy_key' => 'CHANGE_ME_TO_A_LONG_RANDOM_SECRET',
+    // مقدار ProxyKey که صاحب پروژه از تنظیمات سرور می‌دهد. خودتان رمز نسازید؛
+    // سرور فقط درخواست‌هایی را می‌پذیرد که دقیقاً همین مقدار را در هدر X-Proxy-Key دارند.
+    'proxy_key' => 'PASTE_THE_PROXYKEY_FROM_THE_SERVER_HERE',
+
+    // سایت پشت Cloudflare نیست: false بماند. فقط اگر سایت پشت Cloudflare رفت true شود؛
+    // در غیر این صورت هدر CF-Connecting-IP قابل جعل است و سقف درخواست‌ها را دور می‌زند.
+    'trust_cloudflare' => false,
 ];

@@ -66,9 +66,12 @@ if ($auth === '' && function_exists('getallheaders')) {
     }
 }
 
-// IP واقعی راننده (اگر سایت پشت Cloudflare است، Cloudflare آن را در این هدر می‌گذارد)
-$clientIp = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '';
-if (!filter_var($clientIp, FILTER_VALIDATE_IP)) $clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
+// IP واقعی راننده: فقط REMOTE_ADDR. سایت پشت Cloudflare نیست و هدر CF-Connecting-IP قابل جعل است؛
+// فقط اگر trust_cloudflare در config.inc.php روشن باشد آن هدر پذیرفته می‌شود.
+$clientIp = $_SERVER['REMOTE_ADDR'] ?? '';
+if (!empty($config['trust_cloudflare']) && isset($_SERVER['HTTP_CF_CONNECTING_IP']) && filter_var($_SERVER['HTTP_CF_CONNECTING_IP'], FILTER_VALIDATE_IP)) {
+    $clientIp = $_SERVER['HTTP_CF_CONNECTING_IP'];
+}
 
 $headers = [
     'Accept: application/json',

@@ -7,46 +7,80 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * نگه‌داری توکن‌ها و تنظیمات کوچک. SharedPreferences انتخاب شده چون Authenticator در
- * OkHttp همگام (synchronous) اجرا می‌شود و باید بی‌درنگ به توکن دسترسی داشته باشد.
+ * مخزن توکن واقعی + تنظیمات کوچک اپ.
+ * access token فقط در حافظه است؛ refresh token با کلید Keystore رمز و ذخیره می‌شود.
+ * دسترسی به توکن‌ها همگام (synchronous) است چون Interceptor و Authenticator در OkHttp
+ * همگام اجرا می‌شوند.
  */
-class SessionStore(context: Context) {
+class SessionStore(context: Context) : TokenStore {
 
     private val prefs = context.getSharedPreferences("barvip_session", Context.MODE_PRIVATE)
+    private val lock = Any()
 
-    private val _loggedIn = MutableStateFlow(refreshToken != null)
+    @Volatile private var access: String? = null
+    @Volatile private var refresh: String? = loadRefresh()
+
+    private val _loggedIn = MutableStateFlow(refresh != null)
     val loggedIn: StateFlow<Boolean> = _loggedIn.asStateFlow()
 
-    val accessToken: String? get() = prefs.getString(K_ACCESS, null)
-    val refreshToken: String? get() = prefs.getString(K_REFRESH, null)
+    override val accessToken: String? get() = access
+    override val refreshToken: String? get() = refresh
 
-    fun saveTokens(t: TokenResponse) {
-        prefs.edit(commit = true) {
-            putString(K_ACCESS, t.accessToken)
-            putString(K_REFRESH, t.refreshToken)
-        }
+    override fun saveTokens(access: String, refresh: String) = synchronized(lock) {
+        // اول روی دیسک (commit همگام)، بعد در حافظه؛ تا اگر اپ وسط کار بسته شد توکن قدیمی نماند
+        prefs.edit(commit = true) { putString(K_REFRESH_ENC, SecureBox.encrypt(refresh)) }
+        this.refresh = refresh
+        this.access = access
         _loggedIn.value = true
     }
 
-    fun clear() {
+    override fun clear() = synchronized(lock) {
         prefs.edit(commit = true) { clear() }
+        access = null
+        refresh = null
         _loggedIn.value = false
     }
 
-    /** آیا کاربر دریافت بار را روشن گذاشته است؟ (برای شروع دوباره بعد از ری‌استارت گوشی) */
+    private fun loadRefresh(): String? {
+        // نسخه‌های قبلی توکن‌ها را بدون رمز ذخیره می‌کردند: یک بار منتقل و پاک می‌شود
+        prefs.getString(K_LEGACY_REFRESH, null)?.let { legacy ->
+            prefs.edit(commit = true) {
+                putString(K_REFRESH_ENC, SecureBox.encrypt(legacy))
+                remove(K_LEGACY_REFRESH)
+                remove(K_LEGACY_ACCESS)
+            }
+            return legacy
+        }
+        val enc = prefs.getString(K_REFRESH_ENC, null) ?: return null
+        return SecureBox.decrypt(enc) ?: run {
+            prefs.edit(commit = true) { remove(K_REFRESH_ENC) }
+            null
+        }
+    }
+
+    /** آیا ردیابی روشن بوده؟ (برای ادامهٔ خودکار بعد از ری‌استارت گوشی یا باز شدن دوبارهٔ اپ) */
     var trackingWanted: Boolean
         get() = prefs.getBoolean(K_TRACKING, false)
         set(v) = prefs.edit { putBoolean(K_TRACKING, v) }
 
-    /** بزرگ‌ترین شناسهٔ باری که کاربر دیده؛ برای شمردن «بار جدید». */
-    var lastSeenCargoId: Long
-        get() = prefs.getLong(K_SEEN, 0L)
-        set(v) = prefs.edit { putLong(K_SEEN, v) }
+    /** آخرین max_cargo_id که از پاسخ POST location دیده شده؛ همان since_id گزارش بعدی. */
+    var lastMaxCargoId: Long
+        get() = prefs.getLong(K_MAX_ID, 0L)
+        set(v) = prefs.edit { putLong(K_MAX_ID, v) }
 
-    /** بزرگ‌ترین شناسه‌ای که برایش اعلان «بار جدید» داده شده تا اعلان تکراری نرود. */
+    /** بزرگ‌ترین max_cargo_id که برایش اعلان «بار جدید» داده شده تا اعلان تکراری نرود. */
     var lastNotifiedCargoId: Long
         get() = prefs.getLong(K_NOTIFIED, 0L)
         set(v) = prefs.edit { putLong(K_NOTIFIED, v) }
+
+    /** subscription_expires_at قبل از رفتن به درگاه؛ برای بررسی واقعی پرداخت بعد از برگشت. */
+    var pendingPaymentBaseline: Long
+        get() = prefs.getLong(K_PAY_BASE, -1L)
+        set(v) = prefs.edit { putLong(K_PAY_BASE, v) }
+
+    var pendingPaymentAt: Long
+        get() = prefs.getLong(K_PAY_AT, 0L)
+        set(v) = prefs.edit { putLong(K_PAY_AT, v) }
 
     fun saveLastLocation(lat: Double, lon: Double) = prefs.edit {
         putString(K_LAT, lat.toString())
@@ -60,11 +94,14 @@ class SessionStore(context: Context) {
     }
 
     private companion object {
-        const val K_ACCESS = "access"
-        const val K_REFRESH = "refresh"
+        const val K_LEGACY_ACCESS = "access"
+        const val K_LEGACY_REFRESH = "refresh"
+        const val K_REFRESH_ENC = "refresh_enc"
         const val K_TRACKING = "tracking_wanted"
-        const val K_SEEN = "last_seen_cargo"
+        const val K_MAX_ID = "last_max_cargo_id"
         const val K_NOTIFIED = "last_notified_cargo"
+        const val K_PAY_BASE = "pending_payment_baseline"
+        const val K_PAY_AT = "pending_payment_at"
         const val K_LAT = "last_lat"
         const val K_LON = "last_lon"
     }

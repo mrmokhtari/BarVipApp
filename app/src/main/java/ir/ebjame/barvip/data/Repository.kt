@@ -3,6 +3,9 @@ package ir.ebjame.barvip.data
 import android.os.Build
 import ir.ebjame.barvip.BuildConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +31,9 @@ data class TrackingInfo(
     val waitingForGps: Boolean = false,
     val error: String? = null,
     val subscriptionActive: Boolean = true,
+    /** وقتی سرور یا خطای no_vehicle ردیابی را بسته، دلیلش برای نمایش «متوقف». */
+    val stoppedReason: String? = null,
+    val maxCargoId: Long? = null,
 )
 
 object TrackingState {
@@ -37,18 +43,26 @@ object TrackingState {
     fun reset() { _state.value = TrackingInfo() }
 }
 
+/** نتیجهٔ بررسی واقعی پرداخت با GET me (deep link مدرک پرداخت نیست). */
+sealed interface PaymentCheck {
+    data class Extended(val newExpiresAt: Long) : PaymentCheck
+    data object Pending : PaymentCheck          // تا ۳۰ ثانیه تغییری دیده نشد
+    data object NothingPending : PaymentCheck
+}
+
 class Repository(
     private val api: ApiService,
     val session: SessionStore,
 ) {
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me.asStateFlow()
+    private val paymentMutex = Mutex()
 
     suspend fun requestOtp(phone: String) = apiCall { api.requestOtp(OtpRequest(phone)) }
 
     suspend fun verifyOtp(phone: String, code: String) = apiCall {
         val t = api.verifyOtp(VerifyRequest(phone, code, "${Build.MANUFACTURER} ${Build.MODEL}"))
-        session.saveTokens(t)
+        session.saveTokens(t.accessToken, t.refreshToken)   // قبل از هر کار دیگری
         t.user?.let { _me.value = it }
         t
     }
@@ -61,32 +75,83 @@ class Repository(
         api.updateVehicle(VehicleUpdate(topic)).also { _me.value = it }
     }
 
-    suspend fun reportLocation(lat: Double, lon: Double, accuracy: Float?) = apiCall {
-        val since = session.lastSeenCargoId.takeIf { it > 0 }
+    /**
+     * گزارش لوکیشن. since_id = آخرین max_cargo_id دیده‌شده؛ start فقط برای دکمهٔ «شروع».
+     * max_cargo_id پاسخ همین‌جا ذخیره می‌شود تا گزارش بعدی since_id درست داشته باشد.
+     */
+    suspend fun reportLocation(lat: Double, lon: Double, accuracy: Float?, start: Boolean) = apiCall {
+        val since = session.lastMaxCargoId.takeIf { it > 0 }
         api.reportLocation(
-            LocationReport(lat, lon, accuracy, System.currentTimeMillis() / 1000, since)
-        )
+            LocationReport(lat, lon, accuracy, System.currentTimeMillis() / 1000, since, start)
+        ).also { r -> r.maxCargoId?.let { session.lastMaxCargoId = it } }
     }
 
-    suspend fun cargos(lat: Double, lon: Double) = apiCall {
-        api.cargos(lat, lon, BuildConfig.SEARCH_RADIUS_KM).also { r ->
-            // کاربر فهرست را دید؛ از این به بعد فقط بارهای تازه‌تر «جدید» شمرده می‌شوند
-            r.maxCargoId?.let { if (it > session.lastSeenCargoId) session.lastSeenCargoId = it }
-        }
+    /** بدون lat/lon سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند. */
+    suspend fun cargos(lat: Double?, lon: Double?) = apiCall {
+        api.cargos(lat, lon, BuildConfig.SEARCH_RADIUS_KM)
     }
 
     suspend fun stopTracking() = apiCall { api.stopTracking() }
 
     suspend fun plans() = apiCall { api.plans() }
 
-    suspend fun createPayment(planId: String) = apiCall { api.createPayment(PaymentRequest(planId)) }
+    /** هر تلاش پرداخت یک POST payments تازه است؛ پایهٔ مقایسه قبل از رفتن به درگاه ذخیره می‌شود. */
+    suspend fun createPayment(planId: String) = apiCall {
+        val baseline = (_me.value ?: api.me().also { _me.value = it }).subscriptionExpiresAt
+        api.createPayment(PaymentRequest(planId)).also {
+            session.pendingPaymentBaseline = baseline
+            session.pendingPaymentAt = System.currentTimeMillis()
+        }
+    }
+
+    /**
+     * بعد از برگشت از درگاه (یا وقتی اپ دوباره جلو آمد): GET me و مقایسهٔ subscription_expires_at
+     * با قبل از پرداخت. اگر عوض نشده بود هر ۴ ثانیه تا ۳۰ ثانیه دوباره می‌پرسد.
+     */
+    suspend fun checkPendingPayment(): PaymentCheck = paymentMutex.withLock {
+        val baseline = session.pendingPaymentBaseline
+        val at = session.pendingPaymentAt
+        if (baseline < 0 || System.currentTimeMillis() - at > PAYMENT_PENDING_MAX_AGE_MS) {
+            clearPendingPayment(); return PaymentCheck.NothingPending
+        }
+        val deadline = System.currentTimeMillis() + 30_000
+        while (true) {
+            val me = apiCall { api.me() }.getOrNull()
+            if (me != null) {
+                _me.value = me
+                if (me.subscriptionExpiresAt > baseline) {
+                    clearPendingPayment()
+                    return PaymentCheck.Extended(me.subscriptionExpiresAt)
+                }
+            }
+            if (System.currentTimeMillis() + 4_000 > deadline) break
+            delay(4_000)
+        }
+        return PaymentCheck.Pending
+    }
+
+    fun hasPendingPayment() = session.pendingPaymentBaseline >= 0 &&
+        System.currentTimeMillis() - session.pendingPaymentAt <= PAYMENT_PENDING_MAX_AGE_MS
+
+    fun clearPendingPayment() {
+        session.pendingPaymentBaseline = -1
+        session.pendingPaymentAt = 0
+    }
 
     suspend fun referrals() = apiCall { api.referrals() }
 
     suspend fun logout() {
         session.refreshToken?.let { apiCall { api.logout(RefreshRequest(it)) } }
         session.clear()
+        clearPendingPayment()
+        session.lastMaxCargoId = 0
+        session.lastNotifiedCargoId = 0
+        session.trackingWanted = false
         _me.value = null
         TrackingState.reset()
+    }
+
+    private companion object {
+        const val PAYMENT_PENDING_MAX_AGE_MS = 30 * 60_000L   // بعد از ۳۰ دقیقه دیگر بررسی نمی‌شود
     }
 }

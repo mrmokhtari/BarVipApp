@@ -12,6 +12,7 @@ import ir.ebjame.barvip.ui.theme.BarVipTheme
 /** رویدادهایی که از بیرون (اعلان یا برگشت از درگاه) به اپ می‌رسند. */
 sealed interface ExternalEvent {
     data object OpenCargos : ExternalEvent
+    data object OpenVehicle : ExternalEvent
     data class PaymentReturned(val ok: Boolean) : ExternalEvent
 }
 
@@ -46,6 +47,8 @@ class MainActivity : ComponentActivity() {
             }
             intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_CARGOS ->
                 events.value = ExternalEvent.OpenCargos
+            intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_VEHICLE ->
+                events.value = ExternalEvent.OpenVehicle
         }
         // تا با چرخش صفحه دوباره اجرا نشود
         intent.removeExtra(Notifications.EXTRA_OPEN)

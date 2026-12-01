@@ -81,28 +81,53 @@ data class CargoUi(
 
 class CargoViewModel(private val repo: Repository) : ViewModel() {
     val ui = MutableStateFlow(CargoUi())
+    private var lastLoadAt = 0L
+    private var blockedUntil = 0L        // بعد از 429 تا ۳۰ ثانیه دوباره نمی‌پرسد
+    private var shownMaxId: Long? = null
 
     init { load(first = true) }
 
+    /** سقف سرور ۶۰ بار در ساعت است: تازه‌سازی خودکار فقط وقتی new_count بار تازه خبر داده، و حداقل هر ۶۰ ثانیه. */
+    fun onTrackingUpdate(maxCargoId: Long?, newCount: Int) {
+        if (newCount <= 0 || maxCargoId == null || maxCargoId == shownMaxId) return
+        if (System.currentTimeMillis() - lastLoadAt < 60_000) return
+        load()
+    }
+
     fun load(first: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (now < blockedUntil) {
+            ui.update { it.copy(refreshing = false, error = "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.") }
+            return
+        }
+        // مختصات اختیاری است؛ بدون آن سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند
         val t = TrackingState.state.value
         val loc = if (t.lat != null && t.lon != null) t.lat to t.lon else repo.session.lastLocation()
-        if (loc == null) { ui.update { it.copy(loading = false, refreshing = false, noLocation = true) }; return }
+        lastLoadAt = now
 
         ui.update { if (first) it.copy(loading = true, error = null) else it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
-            repo.cargos(loc.first, loc.second)
+            repo.cargos(loc?.first, loc?.second)
                 .onSuccess { r ->
+                    shownMaxId = r.maxCargoId
                     TrackingState.update { it.copy(newCount = 0, nearbyCount = r.total) }
                     ui.update {
                         it.copy(
-                            loading = false, refreshing = false, noLocation = false,
+                            loading = false, refreshing = false, noLocation = false, error = null,
                             items = r.items, total = r.total, subscriptionActive = r.subscriptionActive,
                         )
                     }
                 }
                 .onFailure { e ->
-                    ui.update { it.copy(loading = false, refreshing = false, error = e.toAppError().message) }
+                    val err = e.toAppError()
+                    if (err.code == "rate_limited") blockedUntil = System.currentTimeMillis() + 30_000
+                    ui.update {
+                        it.copy(
+                            loading = false, refreshing = false,
+                            noLocation = err.code == "no_location",   // اول باید POST location فرستاده شود
+                            error = err.message,
+                        )
+                    }
                 }
         }
     }
@@ -115,7 +140,9 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     val vm: CargoViewModel = viewModel(factory = viewModelFactory { initializer { CargoViewModel(context.repository) } })
     val s by vm.ui.collectAsStateWithLifecycle()
 
+    val tracking by TrackingState.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { Notifications.cancelNewCargo(context) }
+    LaunchedEffect(tracking.maxCargoId) { vm.onTrackingUpdate(tracking.maxCargoId, tracking.newCount) }
 
     Scaffold(
         topBar = {
@@ -129,7 +156,7 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
         when {
             s.loading -> LoadingBox(Modifier.padding(pad))
             s.noLocation -> ErrorBox(
-                "هنوز موقعیت شما مشخص نیست. دریافت بار را روشن کنید و چند لحظه صبر کنید.",
+                "هنوز لوکیشنی از شما ثبت نشده. در صفحهٔ اصلی «شروع دریافت بار» را بزنید و چند لحظه صبر کنید.",
                 onRetry = { vm.load(first = true) }, modifier = Modifier.padding(pad),
             )
             s.error != null && s.items.isEmpty() -> ErrorBox(s.error!!, { vm.load(first = true) }, Modifier.padding(pad))
@@ -200,20 +227,20 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        if (c.verified) "صاحب بار خوش‌سابقه (اعتبارسنجی‌شده)" else "اعتبارسنجی نامشخص",
+                        if (c.verified) "تأییدشده (صاحب بار خوش‌سابقه)" else "اعتبارسنجی نامشخص",
                         color = badgeInk, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
                 Text(
-                    c.fromPlace + (c.toPlace?.let { "  ←  $it" } ?: ""),
+                    (c.fromPlace ?: "مبدأ نامشخص") + (c.toPlace?.let { "  ←  $it" } ?: ""),
                     color = Ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    c.distanceKm?.let { Info("فاصله", "${it.roundToInt().fa()} کیلومتر") }
+                    Info("فاصله", "${c.distanceKm.roundToInt().fa()} کیلومتر")
                     Info("زمان", timeAgo(c.createdAt))
                     c.carName?.let { Info("وسیله", it) }
                     c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
@@ -238,7 +265,7 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
                         border = BorderStroke(1.dp, InkSoft),
-                    ) { Text("برای دیدن شماره، اشتراک را شارژ کنید", fontWeight = FontWeight.Bold) }
+                    ) { Text("شارژ حساب (برای دیدن شماره)", fontWeight = FontWeight.Bold) }
                 }
             }
         }

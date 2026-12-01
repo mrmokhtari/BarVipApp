@@ -88,24 +88,27 @@ fun HomeScreen(
     var hideBgHint by rememberSaveable { mutableStateOf(false) }
     var refreshTick by remember { mutableStateOf(0) }
 
-    fun tryStart() {
+    var userStartPending by rememberSaveable { mutableStateOf(false) }
+
+    /** userStart = دکمهٔ «شروع» (start=true)؛ false = ادامهٔ ردیابیِ روشن (start=false). */
+    fun tryStart(userStart: Boolean) {
         if (!Permissions.isLocationEnabled(context)) { locationOff = true; return }
         locationOff = false
-        LocationTrackingService.start(context)
+        if (userStart) LocationTrackingService.start(context) else LocationTrackingService.resume(context)
     }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (Permissions.hasLocation(context)) { permissionDenied = false; tryStart() }
+        if (Permissions.hasLocation(context)) { permissionDenied = false; tryStart(userStartPending) }
         else permissionDenied = true
+        userStartPending = false
     }
     val bgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         refreshTick++
     }
 
     fun startRequested() {
-        repo.session.trackingWanted = true
-        if (Permissions.hasLocation(context)) tryStart()
-        else permLauncher.launch(Permissions.foregroundSet)
+        if (Permissions.hasLocation(context)) tryStart(userStart = true)
+        else { userStartPending = true; permLauncher.launch(Permissions.foregroundSet) }
     }
 
     // هر بار که صفحه دیده می‌شود: حساب را تازه کن و اگر لازم است دریافت بار را خودکار روشن کن
@@ -123,7 +126,7 @@ fun HomeScreen(
         val m = me ?: return@LaunchedEffect
         if (m.carTopic == null) { onNeedVehicle(); return@LaunchedEffect }
         if (repo.session.trackingWanted && !TrackingState.state.value.running) {
-            if (Permissions.hasLocation(context)) tryStart()
+            if (Permissions.hasLocation(context)) tryStart(userStart = false)
             else if (!askedThisSession) { askedThisSession = true; permLauncher.launch(Permissions.foregroundSet) }
         }
     }
@@ -225,7 +228,7 @@ private fun SubscriptionCard(m: Me, onOpenPlans: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(m.name ?: m.phone, fontWeight = FontWeight.Bold)
+                Text(m.name ?: m.phone ?: "راننده", fontWeight = FontWeight.Bold)
                 Text(
                     if (active) "اشتراک فعال: ${days.fa()} روز مانده" else "اشتراک شما تمام شده است",
                     color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else Danger,
@@ -261,9 +264,13 @@ private fun TrackingCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (!info.running) {
-                Text("دریافت بار خاموش است", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "با روشن کردن، موقعیت شما خودکار فرستاده می‌شود و تعداد بارهای ۱۰۰ کیلومتری‌تان را می‌بینید.",
+                    if (info.stoppedReason != null) "دریافت بار متوقف است" else "دریافت بار خاموش است",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    info.stoppedReason
+                        ?: "با روشن کردن، موقعیت شما خودکار فرستاده می‌شود و تعداد بارهای ۱۰۰ کیلومتری‌تان را می‌بینید.",
                     textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("شروع دریافت بار ✅") }

@@ -46,8 +46,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import ir.ebjame.barvip.data.Repository
 import ir.ebjame.barvip.data.toAppError
 import ir.ebjame.barvip.repository
-import ir.ebjame.barvip.ui.BALE_BOT_URL
-import ir.ebjame.barvip.ui.TELEGRAM_BOT_URL
 import ir.ebjame.barvip.ui.openUrl
 import ir.ebjame.barvip.util.fa
 import ir.ebjame.barvip.util.latinDigits
@@ -67,20 +65,24 @@ data class LoginUi(
     val resendIn: Int = 0,
     val loading: Boolean = false,
     val error: String? = null,
-    val notRegistered: Boolean = false,
-) { enum class Step { Phone, Code } }
+    /** not_registered یا bot_blocked: کارت راهنما با لینک هر دو ربات */
+    val botHelp: BotHelp? = null,
+) {
+    enum class Step { Phone, Code }
+    enum class BotHelp { NotRegistered, Blocked }
+}
 
 class LoginViewModel(private val repo: Repository) : ViewModel() {
     val ui = MutableStateFlow(LoginUi())
 
-    fun onPhone(v: String) = ui.update { it.copy(phone = v.latinDigits().take(14), error = null, notRegistered = false) }
+    fun onPhone(v: String) = ui.update { it.copy(phone = v.latinDigits().take(14), error = null, botHelp = null) }
     fun onCode(v: String) = ui.update { it.copy(code = v.latinDigits().filter(Char::isDigit).take(6), error = null) }
     fun back() = ui.update { it.copy(step = LoginUi.Step.Phone, code = "", error = null) }
 
     fun sendCode() {
         val phone = normalizeIranMobile(ui.value.phone)
         if (phone == null) { ui.update { it.copy(error = "شمارهٔ موبایل درست نیست (مثل ۰۹۱۲۳۴۵۶۷۸۹).") }; return }
-        ui.update { it.copy(loading = true, error = null, notRegistered = false) }
+        ui.update { it.copy(loading = true, error = null, botHelp = null) }
         viewModelScope.launch {
             repo.requestOtp(phone)
                 .onSuccess { r ->
@@ -94,9 +96,14 @@ class LoginViewModel(private val repo: Repository) : ViewModel() {
                 }
                 .onFailure { e ->
                     val err = e.toAppError()
-                    ui.update {
-                        it.copy(loading = false, error = err.message, notRegistered = err.code == "not_registered")
+                    val help = when (err.code) {
+                        "not_registered" -> LoginUi.BotHelp.NotRegistered
+                        "bot_blocked" -> LoginUi.BotHelp.Blocked
+                        else -> null
                     }
+                    ui.update { it.copy(loading = false, error = err.message, botHelp = help) }
+                    // ۴۲۹ برای کد ورود: ۶۰ ثانیه صبر (هدر Retry-After فرستاده نمی‌شود)
+                    if (err.code == "rate_limited") { ui.update { it.copy(resendIn = 60) }; countdown() }
                 }
         }
     }
@@ -114,13 +121,13 @@ class LoginViewModel(private val repo: Repository) : ViewModel() {
 
     fun verify(onDone: () -> Unit) {
         val s = ui.value
-        if (s.code.length < 4) { ui.update { it.copy(error = "کد را کامل وارد کنید.") }; return }
+        if (s.code.length != 6) { ui.update { it.copy(error = "کد ۶ رقمی را کامل وارد کنید.") }; return }
         ui.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             repo.verifyOtp(s.phone, s.code)
-                .onSuccess {
-                    // بعد از ورود، دریافت بار به‌صورت پیش‌فرض روشن می‌شود (همان رفتار ربات)
-                    repo.session.trackingWanted = true
+                .onSuccess { t ->
+                    // اگر دریافت بار در سرور روشن است، اپ ادامه‌اش می‌دهد (start=false)؛ وگرنه منتظر «شروع»
+                    repo.session.trackingWanted = t.user?.trackingActive == true
                     ui.update { it.copy(loading = false) }
                     onDone()
                 }
@@ -164,9 +171,9 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Button(onClick = vm::sendCode, enabled = !s.loading, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = vm::sendCode, enabled = !s.loading && s.resendIn == 0, modifier = Modifier.fillMaxWidth()) {
                         if (s.loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Text("دریافت کد ورود")
+                        else Text(if (s.resendIn > 0) "دریافت کد ورود (${s.resendIn.fa()})" else "دریافت کد ورود")
                     }
                 }
                 LoginUi.Step.Code -> {
@@ -182,7 +189,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         context.openUrl(
                             s.botUsername?.let { u ->
                                 if (s.sentVia == "telegram") "https://t.me/$u" else "https://ble.ir/$u"
-                            } ?: if (s.sentVia == "telegram") TELEGRAM_BOT_URL else BALE_BOT_URL
+                            } ?: if (s.sentVia == "telegram") BuildConfig.BOT_URL_TELEGRAM else BuildConfig.BOT_URL_BALE
                         )
                     }) { Text("باز کردن ربات $where") }
 
@@ -209,14 +216,23 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
 
             s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
 
-            if (s.notRegistered) {
+            s.botHelp?.let { help ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("هنوز در ربات ثبت‌نام نکرده‌اید", fontWeight = FontWeight.Bold)
-                        Text("اول ربات را باز کنید، /start بزنید و با دکمهٔ «ارسال شماره» شماره‌تان را بفرستید. ۳ روز اشتراک هدیه می‌گیرید. بعد به اپ برگردید.")
+                        Text(
+                            if (help == LoginUi.BotHelp.NotRegistered) "اول در ربات ثبت‌نام کنید"
+                            else "ربات را باز کنید و /start بزنید",
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            if (help == LoginUi.BotHelp.NotRegistered)
+                                "ربات را باز کنید، /start بزنید و با دکمهٔ «ارسال شماره» شماره‌تان را بفرستید. بعد به اپ برگردید و دوباره کد بگیرید."
+                            else
+                                "کد ورود داخل ربات فرستاده می‌شود ولی ربات بسته شده است. ربات را باز کنید، /start بزنید و بعد دوباره کد بگیرید."
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { context.openUrl(BALE_BOT_URL) }) { Text("ربات بله") }
-                            OutlinedButton(onClick = { context.openUrl(TELEGRAM_BOT_URL) }) { Text("ربات تلگرام") }
+                            Button(onClick = { context.openUrl(BuildConfig.BOT_URL_BALE) }) { Text("ربات بله") }
+                            OutlinedButton(onClick = { context.openUrl(BuildConfig.BOT_URL_TELEGRAM) }) { Text("ربات تلگرام") }
                         }
                     }
                 }

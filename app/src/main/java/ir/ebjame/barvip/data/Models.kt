@@ -3,8 +3,8 @@ package ir.ebjame.barvip.data
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// ---- قرارداد داده با API نسخهٔ اپلیکیشن (https://api.ebjame.ir/app/v1/) ----
-// نام فیلدها snake_case است و دقیقاً با سند API یکی است.
+// ---- قرارداد داده با API اپ (docs/APP-DEVELOPER-NOTES.md) ----
+// نام فیلدها snake_case است و دقیقاً با یادداشت سرور یکی است.
 
 @Serializable
 data class OtpRequest(val phone: String)
@@ -40,7 +40,7 @@ data class Me(
     @SerialName("chat_id") val chatId: Long,
     val platform: String,                                   // TEL | BLE
     val name: String? = null,
-    val phone: String,
+    val phone: String? = null,
     @SerialName("car_topic") val carTopic: Int? = null,
     @SerialName("car_name") val carName: String? = null,
     @SerialName("subscription_expires_at") val subscriptionExpiresAt: Long = 0,   // Unix (ثانیه)
@@ -63,7 +63,9 @@ data class LocationReport(
     val lon: Double,
     val accuracy: Float? = null,
     @SerialName("recorded_at") val recordedAt: Long,        // Unix (ثانیه)
-    @SerialName("since_id") val sinceId: Long? = null,      // آخرین CARGOID که کاربر دیده
+    @SerialName("since_id") val sinceId: Long? = null,      // آخرین max_cargo_id دیده‌شده
+    /** true فقط برای گزارش دکمهٔ «شروع»؛ گزارش‌های خودکار false (توقف ربات/اپ را دور نمی‌زنند). */
+    val start: Boolean = false,
 )
 
 @Serializable
@@ -73,24 +75,26 @@ data class LocationResponse(
     @SerialName("new_count") val newCount: Int = 0,
     @SerialName("max_cargo_id") val maxCargoId: Long? = null,
     @SerialName("subscription_active") val subscriptionActive: Boolean = true,
-    @SerialName("next_report_after") val nextReportAfter: Int? = null,   // ثانیه؛ اختیاری
+    @SerialName("next_report_after") val nextReportAfter: Int? = null,   // ثانیه؛ نیامد → ۶۰
 )
 
 @Serializable
 data class Cargo(
+    // همیشه پر
     val id: Long,
-    @SerialName("from_place") val fromPlace: String,
+    @SerialName("created_at") val createdAt: Long,          // Unix (ثانیه)
+    @SerialName("distance_km") val distanceKm: Double = 0.0,
+    @SerialName("from_lat") val fromLat: Double = 0.0,
+    @SerialName("from_lon") val fromLon: Double = 0.0,
+    val verified: Boolean = false,
+    // ممکن است null باشند
+    @SerialName("from_place") val fromPlace: String? = null,
     @SerialName("to_place") val toPlace: String? = null,
-    @SerialName("from_lat") val fromLat: Double? = null,
-    @SerialName("from_lon") val fromLon: Double? = null,
-    @SerialName("distance_km") val distanceKm: Double? = null,
     @SerialName("car_name") val carName: String? = null,
     val weight: String? = null,
     val fare: String? = null,
-    val phone: String? = null,                              // اگر اشتراک تمام شده باشد null است
+    val phone: String? = null,                              // اشتراک تمام‌شده → null
     val description: String? = null,
-    val verified: Boolean = false,
-    @SerialName("created_at") val createdAt: Long,          // Unix (ثانیه)
 )
 
 @Serializable
@@ -130,6 +134,9 @@ data class Referrals(
     @SerialName("invite_link_telegram") val inviteLinkTelegram: String? = null,
     @SerialName("invite_link_bale") val inviteLinkBale: String? = null,
     @SerialName("invited_count") val invitedCount: Int = 0,
+    @SerialName("is_presenter") val isPresenter: Boolean = false,
+    @SerialName("first_charge_percent") val firstChargePercent: Int? = null,
+    @SerialName("charge_percent") val chargePercent: Int? = null,
     @SerialName("total_profit") val totalProfit: Long = 0,
     val items: List<ReferralItem> = emptyList(),
 )

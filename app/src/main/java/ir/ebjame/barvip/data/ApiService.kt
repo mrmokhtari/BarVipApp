@@ -34,9 +34,9 @@ interface ApiService {
 
     @GET("cargos")
     suspend fun cargos(
-        @Query("lat") lat: Double,
-        @Query("lon") lon: Double,
-        @Query("radius") radiusKm: Int,
+        @Query("lat") lat: Double?,          // null → سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند
+        @Query("lon") lon: Double?,
+        @Query("radius") radiusKm: Int?,
     ): CargoListResponse
 
     @POST("cargos/stop")

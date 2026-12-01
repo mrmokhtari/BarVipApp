@@ -23,6 +23,7 @@ import ir.ebjame.barvip.notify.Notifications
 import ir.ebjame.barvip.repository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -37,7 +38,8 @@ class LocationTrackingService : LifecycleService() {
     private lateinit var locationManager: LocationManager
     private val providers = mutableListOf<String>()
     private var bestLocation: Location? = null
-    private var lastReported: Location? = null
+    private var reportedOnce = false
+    @Volatile private var pendingStart = false
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private var loopJob: Job? = null
     private var stopping = false
@@ -56,10 +58,12 @@ class LocationTrackingService : LifecycleService() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // فقط دکمهٔ «شروع» start=true می‌فرستد؛ ادامهٔ خودکار (بازگشت به اپ، ری‌استارت گوشی) false
+        if (intent?.getBooleanExtra(EXTRA_USER_START, false) == true) pendingStart = true
         if (!goForeground()) return START_NOT_STICKY
 
         if (loopJob == null) {
-            TrackingState.update { it.copy(running = true, waitingForGps = true, error = null) }
+            TrackingState.update { it.copy(running = true, waitingForGps = true, error = null, stoppedReason = null) }
             startLocationUpdates()
             loopJob = lifecycleScope.launch { reportLoop() }
         }
@@ -105,8 +109,8 @@ class LocationTrackingService : LifecycleService() {
     private fun onNewLocation(loc: Location) {
         val cur = bestLocation
         if (cur == null || isBetter(loc, cur)) bestLocation = loc
-        val reported = lastReported
-        if (reported == null || reported.distanceTo(loc) > REPORT_ON_MOVE_M) wake.trySend(Unit)
+        // فقط اولین گزارش فوری است؛ جابه‌جایی دلیل گزارش زودتر از next_report_after نیست
+        if (!reportedOnce) wake.trySend(Unit)
     }
 
     /** موقعیت تازه‌تر را ترجیح می‌دهد مگر خیلی بی‌دقت‌تر باشد. */
@@ -119,28 +123,43 @@ class LocationTrackingService : LifecycleService() {
     }
 
     private suspend fun reportLoop() {
-        var delayMs = REPORT_INTERVAL_MS
+        var waitMs = 0L
+        var intervalMs = DEFAULT_INTERVAL_S * 1000L     // تا اولین پاسخ سرور
+        var failures = 0
         while (lifecycleScope.isActive && !stopping) {
-            withTimeoutOrNull(delayMs) { wake.receive() }
+            if (waitMs > 0) delay(waitMs)
             val loc = bestLocation
             if (loc == null) {
                 TrackingState.update { it.copy(waitingForGps = true) }
                 refreshNotification()
-                delayMs = REPORT_INTERVAL_MS
+                withTimeoutOrNull(60_000) { wake.receive() }     // منتظر اولین fix
+                waitMs = 0
                 continue
             }
 
             val session = repository.session
             if (!session.loggedIn.value) { stopSelfCleanly(); return }
 
-            repository.reportLocation(loc.latitude, loc.longitude, loc.accuracy.takeIf { loc.hasAccuracy() })
+            val start = pendingStart
+            repository.reportLocation(loc.latitude, loc.longitude, loc.accuracy.takeIf { loc.hasAccuracy() }, start)
                 .onSuccess { r ->
-                    lastReported = loc
+                    pendingStart = false
+                    reportedOnce = true
+                    failures = 0
                     session.saveLastLocation(loc.latitude, loc.longitude)
+
+                    if (!r.trackingActive) {
+                        // معمولاً یعنی راننده در ربات «بار گرفتم» زده؛ فقط دکمهٔ «شروع» دوباره روشن می‌کند
+                        stopByServer(
+                            "دریافت بار متوقف شده است؛ معمولاً یعنی در ربات «بار گرفتم» زده‌اید. برای ادامه «شروع» را بزنید."
+                        )
+                        return
+                    }
+
                     TrackingState.update {
                         it.copy(
-                            running = true, waitingForGps = false, error = null,
-                            nearbyCount = r.nearbyCount, newCount = r.newCount,
+                            running = true, waitingForGps = false, error = null, stoppedReason = null,
+                            nearbyCount = r.nearbyCount, newCount = r.newCount, maxCargoId = r.maxCargoId,
                             lastSyncAt = System.currentTimeMillis(),
                             lat = loc.latitude, lon = loc.longitude,
                             subscriptionActive = r.subscriptionActive,
@@ -152,22 +171,44 @@ class LocationTrackingService : LifecycleService() {
                         session.lastNotifiedCargoId = maxId
                         Notifications.showNewCargo(this, r.newCount, r.nearbyCount)
                     }
-                    if (!r.trackingActive) {
-                        TrackingState.update { it.copy(error = "سرور دریافت بار را خاموش کرد.") }
-                        session.trackingWanted = false
-                        stopSelfCleanly(); return
-                    }
-                    delayMs = (r.nextReportAfter?.times(1000L) ?: REPORT_INTERVAL_MS)
-                        .coerceIn(MIN_INTERVAL_MS, MAX_BACKOFF_MS)
+                    intervalMs = serverIntervalMs(r.nextReportAfter)
+                    waitMs = intervalMs
                 }
                 .onFailure { e ->
                     val err = e.toAppError()
+                    when {
+                        err.code == "no_vehicle" -> {
+                            // سرویس متوقف شود، اعلانی که صفحهٔ انتخاب وسیله را باز می‌کند، و دیگر تلاش نشود
+                            Notifications.showNeedVehicle(this)
+                            stopByServer(err.message)
+                            return
+                        }
+                        err.httpStatus == 401 && !session.loggedIn.value -> { stopSelfCleanly(); return }
+                        err.code == "rate_limited" -> waitMs = intervalMs          // ۴۲۹: همان next_report_after
+                        err.serviceUnavailable || (err.httpStatus ?: 0) >= 500 -> {
+                            failures++
+                            waitMs = (intervalMs shl failures.coerceAtMost(4)).coerceAtMost(MAX_BACKOFF_MS)
+                        }
+                        else -> waitMs = intervalMs                                // مثلاً invalid_location
+                    }
                     TrackingState.update { it.copy(error = err.message) }
                     refreshNotification()
-                    if (err.httpStatus == 401 && !session.loggedIn.value) { stopSelfCleanly(); return }
-                    delayMs = (delayMs * 2).coerceIn(REPORT_INTERVAL_MS / 2, MAX_BACKOFF_MS)
                 }
         }
+    }
+
+    /** next_report_after (ثانیه)؛ نیامد → ۶۰، کمتر از ۱۵ نشود. */
+    private fun serverIntervalMs(sec: Int?): Long =
+        ((sec ?: DEFAULT_INTERVAL_S).coerceAtLeast(MIN_INTERVAL_S)) * 1000L
+
+    /** توقف به‌خاطر پاسخ سرور: «شروع» دوباره لازم است. */
+    private fun stopByServer(reason: String) {
+        repository.session.trackingWanted = false
+        TrackingState.update {
+            it.copy(running = false, waitingForGps = false, nearbyCount = null, newCount = 0,
+                error = null, stoppedReason = reason)
+        }
+        stopSelfCleanly()
     }
 
     @SuppressLint("MissingPermission")
@@ -194,28 +235,37 @@ class LocationTrackingService : LifecycleService() {
 
     companion object {
         private const val TAG = "BarVipTracking"
+        private const val EXTRA_USER_START = "user_start"
         private const val INTERVAL_GPS_MS = 30_000L
         private const val MIN_DISTANCE_M = 50f
-        private const val REPORT_ON_MOVE_M = 1_000f      // جابه‌جایی بیش از ۱ کیلومتر: گزارش فوری
-        private const val REPORT_INTERVAL_MS = 60_000L   // در حالت عادی هر دقیقه
-        private const val MIN_INTERVAL_MS = 20_000L
+        private const val DEFAULT_INTERVAL_S = 60       // اگر next_report_after نیامد
+        private const val MIN_INTERVAL_S = 15           // کمتر از این 429 می‌گیرد
         private const val MAX_BACKOFF_MS = 5 * 60_000L
 
-        /** روشن کردن دریافت بار (از داخل اپ، وقتی اپ در پیش‌زمینه است). */
+        /** دکمهٔ «شروع»: اولین گزارش فوری و با start=true است (حتی بعد از توقف در ربات). */
         fun start(context: Context) {
             context.repository.session.trackingWanted = true
+            TrackingState.update { it.copy(stoppedReason = null, error = null) }
             ContextCompat.startForegroundService(
-                context, Intent(context, LocationTrackingService::class.java)
+                context,
+                Intent(context, LocationTrackingService::class.java).putExtra(EXTRA_USER_START, true),
             )
         }
 
-        /** خاموش کردن دریافت بار؛ اگر notifyServer باشد به سرور هم خبر می‌دهد. */
+        /** ادامهٔ ردیابیِ روشن (باز شدن دوبارهٔ اپ، ری‌استارت گوشی): گزارش‌ها با start=false. */
+        fun resume(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, LocationTrackingService::class.java))
+        }
+
+        /** دکمهٔ «بار گرفتم / توقف»: فقط POST cargos/stop و بستن ردیابی. */
         fun stop(context: Context, notifyServer: Boolean) {
             val app = context.applicationContext as BarVipApp
             app.repository.session.trackingWanted = false
             context.stopService(Intent(context, LocationTrackingService::class.java))
             Notifications.cancelNewCargo(context)
-            TrackingState.update { it.copy(running = false, nearbyCount = null, newCount = 0) }
+            TrackingState.update {
+                it.copy(running = false, nearbyCount = null, newCount = 0, stoppedReason = null, error = null)
+            }
             if (notifyServer) app.appScope.launch { app.repository.stopTracking() }
         }
     }

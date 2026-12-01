@@ -16,8 +16,12 @@ android {
         versionCode = 1
         versionName = "1.0.0"
 
-        // آدرس API از دید اپ: صفحهٔ پروکسی روی سایت که درخواست را به api.ebjame.ir/app/v1 می‌رساند
+        // ---- پیکربندی (تنها جای این مقدارها) ----
+        // آدرس API از دید اپ: فقط پروکسی سایت (docs/APP-DEVELOPER-NOTES.md بخش ۲)
         buildConfigField("String", "API_BASE_URL", "\"https://ebjame.ir/app-api/v1/\"")
+        // ربات‌های تننت ۱ برای not_registered و bot_blocked (پاسخ سرور اسم ربات را ندارد)
+        buildConfigField("String", "BOT_URL_BALE", "\"https://ble.ir/ebjameBot\"")
+        buildConfigField("String", "BOT_URL_TELEGRAM", "\"https://t.me/elamebarvipbot\"")
         // شعاع جست‌وجوی بار به کیلومتر (همان قاعدهٔ VIPSENDBARS)
         buildConfigField("int", "SEARCH_RADIUS_KM", "100")
     }
@@ -88,4 +92,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     debugImplementation(libs.androidx.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
 }

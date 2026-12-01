@@ -83,7 +83,7 @@ fun ReferralScreen(onBack: () -> Unit) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("از هر شارژ دوستانی که دعوت کنید، پورسانت می‌گیرید.")
+                            Text(commissionText(d), fontWeight = FontWeight.Medium)
                             Text("تعداد دعوت‌شده‌ها: ${d.invitedCount.fa()}", fontWeight = FontWeight.Bold)
                             Text("مجموع پورسانت: ${d.totalProfit.toman()}", fontWeight = FontWeight.Bold)
                         }
@@ -91,8 +91,13 @@ fun ReferralScreen(onBack: () -> Unit) {
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        d.inviteLinkBale?.let { OutlinedButton(onClick = { share(it) }) { Text("لینک دعوت بله") } }
-                        d.inviteLinkTelegram?.let { OutlinedButton(onClick = { share(it) }) { Text("لینک دعوت تلگرام") } }
+                        // یکی از لینک‌ها ممکن است رشتهٔ خالی باشد: پنهان
+                        d.inviteLinkBale?.takeIf { it.isNotBlank() }?.let {
+                            OutlinedButton(onClick = { share(it) }) { Text("اشتراک‌گذاری لینک بله") }
+                        }
+                        d.inviteLinkTelegram?.takeIf { it.isNotBlank() }?.let {
+                            OutlinedButton(onClick = { share(it) }) { Text("اشتراک‌گذاری لینک تلگرام") }
+                        }
                     }
                 }
                 if (d.items.isNotEmpty()) item { Text("زیرمجموعه‌ها", style = MaterialTheme.typography.titleMedium) }
@@ -109,5 +114,17 @@ fun ReferralScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** متن پورسانت فقط از عددهای سرور ساخته می‌شود (هیچ درصدی در اپ ثابت نیست). */
+private fun commissionText(d: Referrals): String {
+    val first = d.firstChargePercent
+    val each = d.chargePercent
+    return when {
+        each == null -> "از شارژ دوستانی که دعوت می‌کنید پورسانت می‌گیرید."
+        first != null && (d.isPresenter || first != each) ->
+            "${first.fa()}٪ از اولین شارژ و ${each.fa()}٪ از هر شارژ بعدی دوستانی که دعوت می‌کنید"
+        else -> "${each.fa()}٪ از هر شارژ دوستانی که دعوت می‌کنید"
     }
 }

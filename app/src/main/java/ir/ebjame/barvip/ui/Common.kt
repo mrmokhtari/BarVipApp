@@ -28,8 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-const val BALE_BOT_URL = "https://ble.ir/ebjameBot"
-const val TELEGRAM_BOT_URL = "https://t.me/elamebarvipbot"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

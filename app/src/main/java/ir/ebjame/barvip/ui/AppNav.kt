@@ -1,7 +1,25 @@
 package ir.ebjame.barvip.ui
 
-import android.widget.Toast
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import ir.ebjame.barvip.BuildConfig
+import ir.ebjame.barvip.data.PaymentCheck
+import ir.ebjame.barvip.util.daysLeft
+import ir.ebjame.barvip.util.fa
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,6 +38,50 @@ import ir.ebjame.barvip.ui.referral.ReferralScreen
 import ir.ebjame.barvip.ui.vehicle.VehicleScreen
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+
+sealed interface PayUi {
+    data object Checking : PayUi
+    data class Extended(val daysLeft: Int) : PayUi
+    data class Pending(val failedRedirect: Boolean) : PayUi
+}
+
+@Composable
+private fun PaymentDialog(p: PayUi, onClose: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = { if (p !is PayUi.Checking) onClose() },
+        title = {
+            Text(
+                when (p) {
+                    PayUi.Checking -> "در حال بررسی پرداخت…"
+                    is PayUi.Extended -> "اشتراک تمدید شد"
+                    is PayUi.Pending -> if (p.failedRedirect) "پرداخت انجام نشد" else "پرداخت در حال بررسی است"
+                }
+            )
+        },
+        text = {
+            when (p) {
+                PayUi.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp))
+                    Text("چند لحظه صبر کنید؛ وضعیت اشتراک از سرور پرسیده می‌شود.")
+                }
+                is PayUi.Extended -> Text("اشتراک شما فعال است: ${p.daysLeft.fa()} روز مانده.")
+                is PayUi.Pending -> Text(
+                    if (p.failedRedirect) "درگاه پرداخت را ناموفق اعلام کرد. اگر وجه از حساب شما کسر شده، با پشتیبانی تماس بگیرید."
+                    else "پرداخت در حال بررسی است. اگر وجه کسر شده و تا چند دقیقهٔ دیگر اشتراک تمدید نشد، با پشتیبانی تماس بگیرید."
+                )
+            }
+        },
+        confirmButton = {
+            if (p !is PayUi.Checking) TextButton(onClick = onClose) { Text("باشه") }
+        },
+        dismissButton = {
+            if (p is PayUi.Pending) TextButton(onClick = { context.openUrl(BuildConfig.BOT_URL_BALE); onClose() }) {
+                Text("پشتیبانی (ربات)")
+            }
+        },
+    )
+}
 
 object Routes {
     const val LOGIN = "login"
@@ -48,23 +110,43 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
         }
     }
 
+    // ---- بررسی پرداخت: deep link مدرک نیست؛ GET me و مقایسهٔ subscription_expires_at ----
+    var payUi by remember { mutableStateOf<PayUi?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    fun checkPayment(returnedOk: Boolean?) {
+        if (checking) return
+        checking = true
+        payUi = PayUi.Checking
+        scope.launch {
+            payUi = when (val r = repo.checkPendingPayment()) {
+                is PaymentCheck.Extended -> PayUi.Extended(daysLeft(r.newExpiresAt))
+                PaymentCheck.Pending -> PayUi.Pending(failedRedirect = returnedOk == false)
+                PaymentCheck.NothingPending -> if (returnedOk == false) PayUi.Pending(true) else null
+            }
+            checking = false
+        }
+    }
+    // وقتی اپ دوباره جلو آمد و پرداختی در انتظار بررسی است
+    LifecycleResumeEffect(loggedIn) {
+        if (loggedIn && repo.hasPendingPayment()) checkPayment(null)
+        onPauseOrDispose { }
+    }
+
     LaunchedEffect(event, loggedIn) {
         val e = event ?: return@LaunchedEffect
         if (!loggedIn) { consume(); return@LaunchedEffect }
         when (e) {
             ExternalEvent.OpenCargos -> nav.navigate(Routes.CARGOS) { launchSingleTop = true }
+            ExternalEvent.OpenVehicle -> nav.navigate(Routes.VEHICLE) { launchSingleTop = true }
             is ExternalEvent.PaymentReturned -> {
                 nav.popBackStack(Routes.HOME, inclusive = false)
-                Toast.makeText(
-                    context,
-                    if (e.ok) "پرداخت انجام شد؛ اشتراک به‌روز می‌شود." else "پرداخت انجام نشد.",
-                    Toast.LENGTH_LONG
-                ).show()
-                scope.launch { repo.refreshMe() }
+                checkPayment(e.ok)
             }
         }
         consume()
     }
+
+    payUi?.let { p -> PaymentDialog(p, onClose = { payUi = null }) }
 
     NavHost(navController = nav, startDestination = if (loggedIn) Routes.HOME else Routes.LOGIN) {
         composable(Routes.LOGIN) {
