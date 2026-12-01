@@ -10,3 +10,4 @@
 .cxx/
 *.keystore
 *.jks
+server/wordpress-proxy/app-api/config.inc.php
