@@ -35,6 +35,13 @@
 | اعلان | بدون Firebase؛ سرویس پیش‌زمینه با اعلان دائمی |
 | ورود | شمارهٔ موبایل + کد یکبارمصرف که داخل ربات بله/تلگرام فرستاده می‌شود؛ JWT کوتاه‌عمر + refresh token |
 
+## انتشار (release)
+
+- هر push به main در GitHub Actions این مراحل را اجرا می‌کند: تست واحد → آزمون همهٔ مسیرهای API روی کد R8 در شبیه‌ساز → ساخت `BarVIP-<versionName>.apk` امضاشده (v2+v3) → artifact و شاخهٔ `apk`.
+- کلید امضا فقط در GitHub Secrets است: `BARVIP_KEYSTORE_BASE64`، `BARVIP_KEYSTORE_PASSWORD`، `BARVIP_KEY_ALIAS`، `BARVIP_KEY_PASSWORD`. keystore هرگز در مخزن نیست. اثر انگشت SHA-256 گواهی: `E1:20:E4:41:69:41:F8:A1:FA:B1:19:50:E6:91:28:BC:9E:D0:3A:96:43:3C:F7:D0:6B:40:87:D0:08:E2:6B:F9`.
+- **هر انتشار:** `versionCode` را در `app/build.gradle.kts` یکی بالا ببرید (و `versionName` را عوض کنید)، بعد `https://ebjame.ir/download/version.json` و `barvip.apk` روی هاست را به‌روز کنید.
+- بررسی نسخهٔ جدید: اپ هنگام باز شدن، حداکثر هر ۶ ساعت `version.json` را می‌خواند (آدرس: `VERSION_INFO_URL`). `version_code` بزرگ‌تر → پیام اختیاری؛ `min_version_code` بزرگ‌تر از نسخهٔ اپ → اپ قفل می‌شود و سرویس پس‌زمینه بسته می‌شود. «دانلود» فقط لینک را در مرورگر باز می‌کند.
+
 ## تست واحد
 
 `./gradlew testProdDebugUnitTest` تست single-flight بودن refresh را با سرور ساختگی (MockWebServer) اجرا می‌کند و هیچ درخواستی به سرور واقعی نمی‌فرستد. GitHub Actions قبل از ساخت APK همین تست را اجرا می‌کند.
