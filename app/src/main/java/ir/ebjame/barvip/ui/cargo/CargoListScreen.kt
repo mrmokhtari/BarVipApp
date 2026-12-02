@@ -335,10 +335,10 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                     c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
                     c.fare?.takeIf { it.isNotBlank() }?.let { Info("کرایه", it.faDigits()) }
                 }
-                // phone فقط متن خام نمایشی است (ممکن است چند شماره با , داشته باشد)
-                c.phone?.takeIf { it.isNotBlank() }?.let { Info("تلفن", it.faDigits()) }
+                // شماره‌ها روی صفحه نوشته نمی‌شوند (جلوگیری از جمع‌آوری خودکار)؛ فقط با دکمهٔ تماس
+                // در شماره‌گیر گوشی باز می‌شوند. شماره‌های داخل توضیحات هم پوشانده می‌شوند.
                 c.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it.faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
+                    Text(maskPhoneNumbers(it).faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
                 }
                 if (c.phones.isNotEmpty()) {
                     // برای هر شمارهٔ قابل شماره‌گیری یک دکمهٔ جدا؛ هیچ split در اپ انجام نمی‌شود
@@ -351,8 +351,8 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                             Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                if (c.phones.size == 1) "تماس با صاحب بار  ${number.faDigits()}"
-                                else "تماس ${(i + 1).fa()}:  ${number.faDigits()}",
+                                if (c.phones.size == 1) "تماس با صاحب بار"
+                                else "تماس ${(i + 1).fa()}",
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -400,11 +400,15 @@ private fun AnnouncerSheetContent(sheet: AnnouncerSheet) {
             sheet.error != null -> Text(sheet.error, color = Color(0xFFB71C1C), fontWeight = FontWeight.Bold)
             sheet.data != null && sheet.data.phones.isEmpty() ->
                 Text("سابقه‌ای برای اعلام‌کنندهٔ این بار ثبت نشده است.", color = Ink)
-            sheet.data != null -> sheet.data.phones.forEach { p ->
+            sheet.data != null -> sheet.data.phones.forEachIndexed { i, p ->
                 val tone = riskTone(p.riskLevel)
                 Card(colors = CardDefaults.cardColors(containerColor = tone.bg(), contentColor = Ink)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(p.phone?.faDigits() ?: "شماره (با اشتراک فعال دیده می‌شود)", fontWeight = FontWeight.Bold, color = Ink)
+                        // خود شماره نمایش داده نمی‌شود
+                        Text(
+                            if (sheet.data.phones.size == 1) "شمارهٔ اعلام‌کننده" else "شمارهٔ ${(i + 1).fa()} اعلام‌کننده",
+                            fontWeight = FontWeight.Bold, color = Ink,
+                        )
                         Text(announcerSummary(p), color = Ink)
                         Text(riskText(p), color = tone.ink(), fontWeight = FontWeight.Bold)
                         if (p.fraudReported) Text(

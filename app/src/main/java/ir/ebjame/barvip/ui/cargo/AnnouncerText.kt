@@ -3,6 +3,7 @@ package ir.ebjame.barvip.ui.cargo
 import ir.ebjame.barvip.data.AnnouncerPhone
 import ir.ebjame.barvip.util.fa
 import ir.ebjame.barvip.util.faDigits
+import ir.ebjame.barvip.util.latinDigits
 
 /** رنگ ریسک اعلام‌کننده (risk_level سرور). */
 enum class RiskTone { Green, Yellow, Orange, Red }
@@ -33,3 +34,13 @@ fun riskText(p: AnnouncerPhone): String =
 
 const val RESPONSIBILITY_NOTE = "⚠️ مسئولیت بررسی و اطمینان از صحت بار و اعلام‌کننده بر عهدهٔ شماست."
 const val FRAUD_LABEL = "⛔ گزارش کلاهبرداری داشته"
+
+/**
+ * شماره‌تلفن‌های داخل متن آزاد (توضیحات بار) را با *** می‌پوشاند تا روی صفحه نوشته نشوند.
+ * هر رشتهٔ ۱۰ رقمی یا بیشتر (ارقام فارسی/عربی/لاتین، با فاصله یا خط تیره بینشان، شاید با + اول)
+ * شماره حساب می‌شود. تماس فقط از دکمه‌ها و آرایهٔ phones است.
+ */
+fun maskPhoneNumbers(text: String): String =
+    PHONE_LIKE.replace(text.latinDigits()) { "***" }
+
+private val PHONE_LIKE = Regex("""\+?\d(?:[\s\-]?\d){9,}""")
