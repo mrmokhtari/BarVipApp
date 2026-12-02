@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="ir.ebjame.barvip.qa.ApiR8Test" tests="16" failures="0" errors="0" skipped="0" time="2.512" timestamp="2026-12-02T15:02:41" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 11" />
+    <property name="flavor" value="prod" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="cargos_withAndWithoutCoords" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.015" />
+  <testcase name="callSecondNumber_opensDialIntent" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.001" />
+  <testcase name="support" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.154" />
+  <testcase name="errorBodies" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.051" />
+  <testcase name="plansAndPayment" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.029" />
+  <testcase name="sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.027" />
+  <testcase name="referrals" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.053" />
+  <testcase name="vehiclesAndUpdate" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.029" />
+  <testcase name="authOtp" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.026" />
+  <testcase name="stop" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.029" />
+  <testcase name="location_sendsStartAndSince" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.034" />
+  <testcase name="announcer" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.028" />
+  <testcase name="authRefreshThroughAuthenticator_andLogout" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.056" />
+  <testcase name="meWithNulls" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.002" />
+  <testcase name="authVerify" classname="ir.ebjame.barvip.qa.ApiR8Test" time="0.029" />
+  <testcase name="decodesVersionJson" classname="ir.ebjame.barvip.qa.VersionJsonR8Test" time="0.009" />
+</testsuite>

@@ -1,0 +1,12 @@
+12-02 15:02:39.029  5573  5623 I TestRunner: started: authOtp(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.037  1129  1129 I NearbySharing: ReceiveSurfaceService started [CONTEXT service_id=194 ]
+12-02 15:02:39.039  1353  5605 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.040  1353  5605 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.041  1353  5604 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.045  1129  1129 I NearbySharing: ReceiveSurfaceService destroyed [CONTEXT service_id=194 ]
+12-02 15:02:39.048  1353  4013 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.050  1353  5608 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.052  1353  5605 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.058  1353  5608 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.059  1353  5608 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.061  5573  5623 I TestRunner: finished: authOtp(ir.ebjame.barvip.qa.ApiR8Test)

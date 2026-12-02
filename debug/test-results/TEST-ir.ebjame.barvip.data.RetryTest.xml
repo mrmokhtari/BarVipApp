@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ir.ebjame.barvip.data.RetryTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-02T14:57:52" hostname="ip-10-0-138-180" time="2.076">
+  <properties/>
+  <testcase name="http500_isNotRetried" classname="ir.ebjame.barvip.data.RetryTest" time="0.011"/>
+  <testcase name="payments_isNeverRetried" classname="ir.ebjame.barvip.data.RetryTest" time="0.018"/>
+  <testcase name="refresh_droppedConnection_isRetriedInsideSingleFlight" classname="ir.ebjame.barvip.data.RetryTest" time="0.512"/>
+  <testcase name="verify_disconnectAtStart_isNotRetriedEither" classname="ir.ebjame.barvip.data.RetryTest" time="0.005"/>
+  <testcase name="staleConnection_requestReachedServer_thenOk_exactlyTwoRequests" classname="ir.ebjame.barvip.data.RetryTest" time="0.507"/>
+  <testcase name="twoIOExceptions_userGetsConnectionMessage" classname="ir.ebjame.barvip.data.RetryTest" time="0.509"/>
+  <testcase name="disconnectAtStart_thenOk_userSeesNoError" classname="ir.ebjame.barvip.data.RetryTest" time="0.508"/>
+  <testcase name="verify_isNeverRetried" classname="ir.ebjame.barvip.data.RetryTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:54359/app-api/v1/me
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 500 Server Error http://127.0.0.1:54359/app-api/v1/me (1ms, 43-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:47105/app-api/v1/payments (55-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[47105] connection from /127.0.0.1 didn't make a request
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:47105/...
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:41443/app-api/v1/auth/refresh (22-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:41443/...
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:41443/app-api/v1/auth/refresh (22-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://127.0.0.1:41443/app-api/v1/auth/refresh (1ms, 59-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:41443/app-api/v1/me
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://127.0.0.1:41443/app-api/v1/me (1ms, 119-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:52689/app-api/v1/auth/verify (84-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:52689/...
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:59541/app-api/v1/cargos/7/call (11-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[59541] connection from /127.0.0.1 didn't make a request
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:59541/...
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:59541/app-api/v1/cargos/7/call (11-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://127.0.0.1:59541/app-api/v1/cargos/7/call (1ms, 70-byte body)
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:56263/app-api/v1/vehicles
+Dec 02, 2026 2:57:53 PM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[56263] connection from /127.0.0.1 didn't make a request
+Dec 02, 2026 2:57:53 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:56263/...
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:56263/app-api/v1/vehicles
+Dec 02, 2026 2:57:54 PM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[56263] connection from /127.0.0.1 didn't make a request
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:56263/...
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:48071/app-api/v1/me
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:48071/...
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://127.0.0.1:48071/app-api/v1/me
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://127.0.0.1:48071/app-api/v1/me (1ms, 119-byte body)
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://127.0.0.1:44943/app-api/v1/auth/verify (84-byte body)
+Dec 02, 2026 2:57:54 PM okhttp3.mockwebserver.MockWebServer$SocketHandler handle
+WARNING: MockWebServer[44943] connection from /127.0.0.1 didn't make a request
+Dec 02, 2026 2:57:54 PM okhttp3.internal.platform.Platform log
+INFO: <-- HTTP FAILED: java.io.IOException: unexpected end of stream on http://127.0.0.1:44943/...
+]]></system-err>
+</testsuite>

@@ -1,0 +1,3 @@
+12-02 15:02:39.223  5573  5623 I TestRunner: started: authVerify(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.244  1129  5720 I PTCommittedOperation: Receive new configuration for com.google.android.gms.growth
+12-02 15:02:39.245  5573  5623 I TestRunner: finished: authVerify(ir.ebjame.barvip.qa.ApiR8Test)

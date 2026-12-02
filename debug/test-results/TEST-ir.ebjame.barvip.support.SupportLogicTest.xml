@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ir.ebjame.barvip.support.SupportLogicTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-02T14:57:56" hostname="ip-10-0-138-180" time="0.01">
+  <properties/>
+  <testcase name="replyNotification_greaterNotifiesAndUpdates" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.001"/>
+  <testcase name="newTicketRequest_questionHasNoCargoFields_fraudHasIndex" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.001"/>
+  <testcase name="replyNotification_sameOrNullDoesNothing" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="labels" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="fraudTextNeedsAFewWords" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="merge_keepsOrderById" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.002"/>
+  <testcase name="composerDisabledWhenClosed" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="pollingInterval_5sForTwoMinutesAfterUserMessage_then30s" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="replyNotification_firstTimeOnlyStores" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="polling_sendsLastIdAsSinceId_andNeverDuplicates" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.002"/>
+  <testcase name="ticketModel_createAndGetAndSendShareThisShape" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.0"/>
+  <testcase name="ticketListModel" classname="ir.ebjame.barvip.support.SupportLogicTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

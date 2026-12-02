@@ -1,0 +1,54 @@
+INFO: Constructing runner from config.
+INFO: Configuring Android Instrumentation driver: android_instrumentation_runtime {
+  instrumentation_info {
+    app_package: "ir.ebjame.barvip.qa"
+    test_package: "ir.ebjame.barvip.qa.test"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
+  }
+  instrumentation_args {
+    args_map {
+      key: "additionalTestOutputDir"
+      value: "/sdcard/Android/media/ir.ebjame.barvip.qa/additional_test_output"
+    }
+  }
+}
+am_instrument_timeout: 31536000
+
+INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
+  apk_paths: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/apk/prod/minifiedQa/app-prod-minifiedQa.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+apks_to_install {
+  apk_paths: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/apk/androidTest/prod/minifiedQa/app-prod-minifiedQa-androidTest.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+
+INFO: No installables found in test fixture. Nothing to install.
+INFO: Installing [/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/apk/prod/minifiedQa/app-prod-minifiedQa.apk] on device emulator-5554.
+INFO: Installing [/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/apk/androidTest/prod/minifiedQa/app-prod-minifiedQa-androidTest.apk] on device emulator-5554.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
+INFO: Copying files from device to host: /sdcard/Android/media/ir.ebjame.barvip.qa/additional_test_output to /home/runner/work/BarVipApp/BarVipApp/app/build/outputs/connected_android_test_additional_output/prodMinifiedQaAndroidTest/connected/emulator-5554 - 11
+INFO: Stop logcat streaming.
+INFO: Uninstalling ir.ebjame.barvip.qa for device emulator-5554.
+INFO: Uninstalling ir.ebjame.barvip.qa.test for device emulator-5554.
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.cargos_withAndWithoutCoords: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.callSecondNumber_opensDialIntent: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.support: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.errorBodies: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.plansAndPayment: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.referrals: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.vehiclesAndUpdate: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.authOtp: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.stop: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.location_sendsStartAndSince: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.announcer: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.authRefreshThroughAuthenticator_andLogout: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.meWithNulls: PASSED
+INFO: Execute ir.ebjame.barvip.qa.ApiR8Test.authVerify: PASSED
+INFO: Execute ir.ebjame.barvip.qa.VersionJsonR8Test.decodesVersionJson: PASSED

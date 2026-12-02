@@ -1,0 +1,10 @@
+12-02 15:02:38.835  5573  5623 I TestRunner: started: errorBodies(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.842  1353  4013 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.852  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.854  1353  4012 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.855  1353  5604 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.884  1129  4741 I PTCommittedOperation: Receive new configuration for com.google.android.gms.romanesco
+12-02 15:02:38.888  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.889  1353  5615 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.890  1353  5604 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.891  5573  5623 I TestRunner: finished: errorBodies(ir.ebjame.barvip.qa.ApiR8Test)

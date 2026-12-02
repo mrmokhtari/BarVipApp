@@ -1,0 +1,9 @@
+12-02 15:02:38.924  5573  5623 I TestRunner: started: sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.925  1129  1144 I .gms.persisten: Background young concurrent copying GC freed 233076(10176KB) AllocSpace objects, 15(796KB) LOS objects, 26% free, 17MB/23MB, paused 1.222ms total 305.179ms
+12-02 15:02:38.936  1353  4013 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.939  1353  4013 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.941  1353  5605 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.949  1353  5605 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.951  1353  5666 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.953  1353  5607 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.954  5573  5623 I TestRunner: finished: sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared(ir.ebjame.barvip.qa.ApiR8Test)

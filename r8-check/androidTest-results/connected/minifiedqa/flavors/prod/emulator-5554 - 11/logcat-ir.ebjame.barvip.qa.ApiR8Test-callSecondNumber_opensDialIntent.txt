@@ -1,0 +1,2 @@
+12-02 15:02:38.621  5573  5623 I TestRunner: started: callSecondNumber_opensDialIntent(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.644  5573  5623 I TestRunner: finished: callSecondNumber_opensDialIntent(ir.ebjame.barvip.qa.ApiR8Test)

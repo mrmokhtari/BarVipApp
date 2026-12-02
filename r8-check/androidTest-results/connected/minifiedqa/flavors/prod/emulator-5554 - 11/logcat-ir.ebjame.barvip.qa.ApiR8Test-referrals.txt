@@ -1,0 +1,14 @@
+12-02 15:02:38.955  5573  5623 I TestRunner: started: referrals(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.961  1353  5605 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.963  1353  5613 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.964  1353  5615 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.971  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.973  1353  4013 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.974  1353  5605 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.980  1353  5666 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.981  1353  4019 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.984  1353  4019 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.993  1353  5605 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.994  1353  5605 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.996  1353  5666 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.000  5573  5623 I TestRunner: finished: referrals(ir.ebjame.barvip.qa.ApiR8Test)

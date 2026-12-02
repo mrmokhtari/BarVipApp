@@ -1,0 +1,106 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:checkProdDebugAarMetadata
+> Task :app:generateProdDebugResValues
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:mergeProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:parseProdDebugLocalResources
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+> Task :app:processProdDebugManifestForPackage
+> Task :app:javaPreCompileProdDebugUnitTest
+> Task :app:javaPreCompileProdDebug
+> Task :app:preDemoDebugBuild UP-TO-DATE
+> Task :app:mergeDemoDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDemoDebugBuildConfig
+> Task :app:checkDemoDebugAarMetadata
+> Task :app:generateDemoDebugResValues
+> Task :app:mapDemoDebugSourceSetPaths
+> Task :app:generateDemoDebugResources
+> Task :app:processProdDebugResources
+> Task :app:mergeDemoDebugResources
+> Task :app:packageDemoDebugResources
+> Task :app:createDemoDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDemoDebug
+> Task :app:parseDemoDebugLocalResources
+> Task :app:processDemoDebugMainManifest
+> Task :app:processDemoDebugManifest
+> Task :app:processDemoDebugManifestForPackage
+> Task :app:javaPreCompileDemoDebug
+> Task :app:mergeDemoDebugShaders
+> Task :app:compileDemoDebugShaders NO-SOURCE
+> Task :app:generateDemoDebugAssets UP-TO-DATE
+> Task :app:mergeDemoDebugAssets
+> Task :app:compressDemoDebugAssets
+> Task :app:desugarDemoDebugFileDependencies
+> Task :app:mergeDemoDebugJniLibFolders
+> Task :app:checkDemoDebugDuplicateClasses
+> Task :app:processDemoDebugResources
+> Task :app:mergeDemoDebugNativeLibs
+> Task :app:mergeLibDexDemoDebug
+
+> Task :app:stripDemoDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:mergeExtDexDemoDebug
+> Task :app:validateSigningDemoDebug
+> Task :app:writeDemoDebugAppMetadata
+> Task :app:writeDemoDebugSigningConfigVersions
+> Task :app:mergeProdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeProdDebugShaders
+> Task :app:compileProdDebugShaders NO-SOURCE
+> Task :app:generateProdDebugAssets UP-TO-DATE
+> Task :app:mergeProdDebugAssets
+> Task :app:compressProdDebugAssets
+> Task :app:desugarProdDebugFileDependencies
+> Task :app:mergeProdDebugJniLibFolders
+> Task :app:checkProdDebugDuplicateClasses
+> Task :app:mergeProdDebugNativeLibs
+> Task :app:mergeLibDexProdDebug
+
+> Task :app:stripProdDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningProdDebug
+> Task :app:writeProdDebugAppMetadata
+> Task :app:writeProdDebugSigningConfigVersions
+> Task :app:mergeExtDexProdDebug
+> Task :app:compileProdDebugKotlin
+> Task :app:compileDemoDebugKotlin
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:processProdDebugJavaRes
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:compileDemoDebugJavaWithJavac
+> Task :app:compileProdDebugUnitTestKotlin
+> Task :app:dexBuilderDemoDebug
+> Task :app:compileProdDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processProdDebugUnitTestJavaRes
+> Task :app:testProdDebugUnitTest
+> Task :app:mergeDemoDebugGlobalSynthetics
+> Task :app:processDemoDebugJavaRes
+> Task :app:mergeProjectDexDemoDebug
+> Task :app:mergeDemoDebugJavaResource
+> Task :app:dexBuilderProdDebug
+> Task :app:mergeProdDebugGlobalSynthetics
+> Task :app:mergeProjectDexProdDebug
+> Task :app:mergeProdDebugJavaResource
+> Task :app:packageDemoDebug
+> Task :app:createDemoDebugApkListingFileRedirect
+> Task :app:assembleDemoDebug
+> Task :app:packageProdDebug
+> Task :app:createProdDebugApkListingFileRedirect
+> Task :app:assembleProdDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1796223414976.json
+
+BUILD SUCCESSFUL in 1m 10s
+80 actionable tasks: 80 executed

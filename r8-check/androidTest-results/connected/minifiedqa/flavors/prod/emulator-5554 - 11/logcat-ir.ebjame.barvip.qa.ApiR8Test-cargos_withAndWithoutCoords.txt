@@ -1,0 +1,5 @@
+12-02 15:02:38.560  5573  5623 I TestRunner: started: cargos_withAndWithoutCoords(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.611  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-02 15:02:38.611  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-02 15:02:38.611  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-02 15:02:38.618  5573  5623 I TestRunner: finished: cargos_withAndWithoutCoords(ir.ebjame.barvip.qa.ApiR8Test)

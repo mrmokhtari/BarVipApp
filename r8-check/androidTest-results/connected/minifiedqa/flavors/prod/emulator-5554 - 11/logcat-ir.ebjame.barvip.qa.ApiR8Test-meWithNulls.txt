@@ -1,0 +1,2 @@
+12-02 15:02:39.215  5573  5623 I TestRunner: started: meWithNulls(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.222  5573  5623 I TestRunner: finished: meWithNulls(ir.ebjame.barvip.qa.ApiR8Test)

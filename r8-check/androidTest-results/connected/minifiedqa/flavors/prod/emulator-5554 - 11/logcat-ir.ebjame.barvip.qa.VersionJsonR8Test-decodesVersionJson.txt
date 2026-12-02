@@ -1,0 +1,2 @@
+12-02 15:02:39.246  5573  5623 I TestRunner: started: decodesVersionJson(ir.ebjame.barvip.qa.VersionJsonR8Test)
+12-02 15:02:39.247  5573  5623 I TestRunner: finished: decodesVersionJson(ir.ebjame.barvip.qa.VersionJsonR8Test)

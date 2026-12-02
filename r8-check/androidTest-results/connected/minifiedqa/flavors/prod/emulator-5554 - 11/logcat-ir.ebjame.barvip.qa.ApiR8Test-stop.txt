@@ -1,0 +1,11 @@
+12-02 15:02:39.062  5573  5623 I TestRunner: started: stop(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.066  1353  4013 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.076  1353  4019 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.079  1353  5616 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.080  1353  5612 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.081  1129  5602 I PTCommittedOperation: Receive new configuration for com.google.android.gms.accountsettings
+12-02 15:02:39.086  1129  5602 I PTCommittedOperation: Receive new configuration for com.google.android.gms.backup
+12-02 15:02:39.088  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-02 15:02:39.088  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-02 15:02:39.088  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-02 15:02:39.091  5573  5623 I TestRunner: finished: stop(ir.ebjame.barvip.qa.ApiR8Test)

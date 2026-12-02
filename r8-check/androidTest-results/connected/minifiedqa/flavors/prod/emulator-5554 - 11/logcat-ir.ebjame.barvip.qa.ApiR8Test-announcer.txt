@@ -1,0 +1,4 @@
+12-02 15:02:39.125  5573  5623 I TestRunner: started: announcer(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.142  4648  4828 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10142; state: DISABLED
+12-02 15:02:39.160  1129  5602 I PTCommittedOperation: Receive new configuration for com.google.android.gms.beacon
+12-02 15:02:39.162  5573  5623 I TestRunner: finished: announcer(ir.ebjame.barvip.qa.ApiR8Test)

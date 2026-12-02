@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ir.ebjame.barvip.data.CallControllerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-02T14:57:51" hostname="ip-10-0-138-180" time="0.748">
+  <properties/>
+  <testcase name="callLimit_noRetry" classname="ir.ebjame.barvip.data.CallControllerTest" time="0.545"/>
+  <testcase name="subscriptionExpired_goesToCharge_noDial" classname="ir.ebjame.barvip.data.CallControllerTest" time="0.018"/>
+  <testcase name="everyPress_isAFreshRequest_noCache" classname="ir.ebjame.barvip.data.CallControllerTest" time="0.063"/>
+  <testcase name="otherErrors_showServerMessage" classname="ir.ebjame.barvip.data.CallControllerTest" time="0.099"/>
+  <testcase name="ok_opensDialerWithSameNumber" classname="ir.ebjame.barvip.data.CallControllerTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:37839/app-api/v1/cargos/1/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 429 Client Error http://localhost:37839/app-api/v1/cargos/1/call (24ms, 81-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:55817/app-api/v1/cargos/1/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 403 Client Error http://localhost:55817/app-api/v1/cargos/1/call (1ms, 88-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:36017/app-api/v1/cargos/5/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:36017/app-api/v1/cargos/5/call (3ms, 70-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:36017/app-api/v1/cargos/5/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:36017/app-api/v1/cargos/5/call (3ms, 70-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39525/app-api/v1/cargos/1/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 409 Client Error http://localhost:39525/app-api/v1/cargos/1/call (2ms, 104-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39525/app-api/v1/cargos/1/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 404 Client Error http://localhost:39525/app-api/v1/cargos/1/call (0ms, 90-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39525/app-api/v1/cargos/1/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 429 Client Error http://localhost:39525/app-api/v1/cargos/1/call (1ms, 86-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:42593/app-api/v1/cargos/1682937/call (11-byte body)
+Dec 02, 2026 2:57:52 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:42593/app-api/v1/cargos/1682937/call (10ms, 74-byte body)
+]]></system-err>
+</testsuite>

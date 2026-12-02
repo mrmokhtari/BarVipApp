@@ -1,0 +1,848 @@
+# 2026-12-02T15:02:41.381401785Z:
+test_suite_meta_data {
+  scheduled_test_case_count: 16
+}
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "cargos_withAndWithoutCoords"
+    start_time {
+      seconds: 1796223758
+      nanos: 757000000
+    }
+    end_time {
+      seconds: 1796223758
+      nanos: 795000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-cargos_withAndWithoutCoords.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "callSecondNumber_opensDialIntent"
+    start_time {
+      seconds: 1796223758
+      nanos: 837000000
+    }
+    end_time {
+      seconds: 1796223758
+      nanos: 848000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-callSecondNumber_opensDialIntent.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "support"
+    start_time {
+      seconds: 1796223758
+      nanos: 858000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 13000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-support.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "errorBodies"
+    start_time {
+      seconds: 1796223759
+      nanos: 16000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 68000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-errorBodies.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "plansAndPayment"
+    start_time {
+      seconds: 1796223759
+      nanos: 72000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 100000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-plansAndPayment.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared"
+    start_time {
+      seconds: 1796223759
+      nanos: 103000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 129000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "referrals"
+    start_time {
+      seconds: 1796223759
+      nanos: 132000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 183000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-referrals.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "vehiclesAndUpdate"
+    start_time {
+      seconds: 1796223759
+      nanos: 186000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 212000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-vehiclesAndUpdate.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "authOtp"
+    start_time {
+      seconds: 1796223759
+      nanos: 217000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 243000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-authOtp.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "stop"
+    start_time {
+      seconds: 1796223759
+      nanos: 246000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 273000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-stop.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "location_sendsStartAndSince"
+    start_time {
+      seconds: 1796223759
+      nanos: 277000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 303000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-location_sendsStartAndSince.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "announcer"
+    start_time {
+      seconds: 1796223759
+      nanos: 311000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 337000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-announcer.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "authRefreshThroughAuthenticator_andLogout"
+    start_time {
+      seconds: 1796223759
+      nanos: 342000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 393000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-authRefreshThroughAuthenticator_andLogout.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "meWithNulls"
+    start_time {
+      seconds: 1796223759
+      nanos: 396000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 397000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-meWithNulls.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ApiR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "authVerify"
+    start_time {
+      seconds: 1796223759
+      nanos: 404000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 430000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.ApiR8Test-authVerify.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "VersionJsonR8Test"
+    test_package: "ir.ebjame.barvip.qa"
+    test_method: "decodesVersionJson"
+    start_time {
+      seconds: 1796223759
+      nanos: 434000000
+    }
+    end_time {
+      seconds: 1796223759
+      nanos: 434000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/logcat-ir.ebjame.barvip.qa.VersionJsonR8Test-decodesVersionJson.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/cpuinfo"
+    }
+  }
+}
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "/home/runner/work/BarVipApp/BarVipApp/app/build/outputs/androidTest-results/connected/minifiedqa/flavors/prod/emulator-5554 - 11/testlog/test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

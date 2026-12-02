@@ -1,0 +1,5 @@
+12-02 15:02:39.092  5573  5623 I TestRunner: started: location_sendsStartAndSince(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.098  1353  4019 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.099  1353  4019 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.099  1353  4019 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.124  5573  5623 I TestRunner: finished: location_sendsStartAndSince(ir.ebjame.barvip.qa.ApiR8Test)

@@ -1,0 +1,6 @@
+12-02 15:02:38.892  5573  5623 I TestRunner: started: plansAndPayment(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.895  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-02 15:02:38.896  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-02 15:02:38.896  1129  5601 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-02 15:02:38.912  1129  4741 I PTCommittedOperation: Receive new configuration for com.google.android.gms.platformconfigurator
+12-02 15:02:38.923  5573  5623 I TestRunner: finished: plansAndPayment(ir.ebjame.barvip.qa.ApiR8Test)

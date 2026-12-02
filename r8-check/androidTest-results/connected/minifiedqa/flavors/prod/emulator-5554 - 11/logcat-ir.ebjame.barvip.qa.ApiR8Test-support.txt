@@ -1,0 +1,32 @@
+12-02 15:02:38.646  5573  5623 I TestRunner: started: support(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:38.669  1353  5604 I Vision  : Requesting optional module download of ocr.
+12-02 15:02:38.669  1353  5604 I Vision  : Checking for download completion for 89164 -- ocr
+12-02 15:02:38.680  5214  5232 I s.youtube.musi: Waiting for a blocking GC ProfileSaver
+12-02 15:02:38.692  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-02 15:02:38.692  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-02 15:02:38.693  1129  5000 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-02 15:02:38.725  1353  2948 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.726  1353  5613 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.733  1129  4741 I PTCommittedOperation: Receive new configuration for com.google.android.gms.auth_api_phone
+12-02 15:02:38.741  1353  5613 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.747  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.757  5214  5232 I s.youtube.musi: WaitForGcToComplete blocked ProfileSaver on ClassLinker for 76.952ms
+12-02 15:02:38.762  1353  5607 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.763  1353  5608 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.770  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.778  1353  5608 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.779  1353  4000 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.794  1129  5603 I PTCommittedOperation: Receive new configuration for com.google.android.gms.auth_api_proxy
+12-02 15:02:38.798  1129  4006 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Updating password complexity components state.
+12-02 15:02:38.798  1129  4006 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.admin.DeviceAdminReceiver
+12-02 15:02:38.799  1353  4000 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.800  1353  5609 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.801  1353  5608 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.802  1129  4006 I Auth    : [AuthManaged,PasswordComplexityHelperImpl] Disabling com.google.android.gms.auth.managed.ui.SetNewPasswordActivity
+12-02 15:02:38.804  1129  5655 I PTCommittedOperation: Receive new configuration for com.google.android.gms.reminders
+12-02 15:02:38.820  1353  4013 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:38.821  1353  4013 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:38.823  1353  4000 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:38.826  1129  4005 I PTCommittedOperation: Receive new configuration for com.google.android.client_error_logging
+12-02 15:02:38.831  1353  1365 I gle.android.gm: Background young concurrent copying GC freed 236386(12MB) AllocSpace objects, 44(1992KB) LOS objects, 39% free, 21MB/34MB, paused 11.670ms total 89.488ms
+12-02 15:02:38.832  5573  5623 I TestRunner: finished: support(ir.ebjame.barvip.qa.ApiR8Test)

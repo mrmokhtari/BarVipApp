@@ -1,0 +1,10 @@
+12-02 15:02:39.002  5573  5623 I TestRunner: started: vehiclesAndUpdate(ir.ebjame.barvip.qa.ApiR8Test)
+12-02 15:02:39.007  1353  5615 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.008  1353  5666 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.009  1353  5613 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.013  1353  5605 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=com.google.android.gms.phenotype.COMMITTED flg=0x10 pkg=com.google.android.gms cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-02 15:02:39.014  1353  4000 I MdiSyncModule: flag handling is skipping irrelevant intent.
+12-02 15:02:39.017  1353  5606 W ModuleInitIntentOp: Dropping unexpected action com.google.android.gms.phenotype.COMMITTED
+12-02 15:02:39.022  1353  4000 I NearbySharing: Runtime state initialization complete. Sharing is disabled. [CONTEXT service_id=194 ]
+12-02 15:02:39.027  1129  1129 I NearbySharing: ReceiveSurfaceService created [CONTEXT service_id=194 ]
+12-02 15:02:39.028  5573  5623 I TestRunner: finished: vehiclesAndUpdate(ir.ebjame.barvip.qa.ApiR8Test)
