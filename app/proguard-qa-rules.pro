@@ -12,3 +12,5 @@
 -keep class androidx.concurrent.** { *; }
 -keep class androidx.annotation.** { *; }
 -keep class com.google.common.util.concurrent.** { *; }
+# آزمون R8 خود dialIntent را صدا می‌زند (در release ممکن است inline شود)
+-keep class ir.ebjame.barvip.ui.CommonKt { public static android.content.Intent dialIntent(java.lang.String); }

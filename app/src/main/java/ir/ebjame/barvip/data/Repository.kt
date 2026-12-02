@@ -99,6 +99,9 @@ class Repository(
         api.cargos(null, null, BuildConfig.SEARCH_RADIUS_KM)
     }
 
+    /** هر زدن دکمهٔ تماس یک درخواست تازه است؛ شماره جایی ذخیره نمی‌شود. */
+    suspend fun callNumber(cargoId: Long, index: Int) = apiCall { api.call(cargoId, CallRequest(index)) }
+
     /** سابقهٔ اعلام‌کننده؛ فقط هنگام باز کردن یک بار نامشخص. */
     suspend fun announcer(cargoId: Long) = apiCall { api.announcer(cargoId) }
 

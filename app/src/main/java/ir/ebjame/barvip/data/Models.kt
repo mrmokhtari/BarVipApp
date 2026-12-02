@@ -95,10 +95,21 @@ data class Cargo(
     @SerialName("car_name") val carName: String? = null,
     val weight: String? = null,
     val fare: String? = null,
-    val phone: String? = null,                              // فقط متن خام نمایشی؛ برای تماس نه
-    val description: String? = null,
-    /** شماره‌های جدا و قابل شماره‌گیری؛ هر کدام یک دکمهٔ تماس. اشتراک تمام‌شده → خالی */
-    val phones: List<String> = emptyList(),
+    val description: String? = null,                        // سرور شماره‌ها را با *** پوشانده
+    /** تعداد شماره‌های بار (۰، ۱ یا بیشتر). خود شماره فقط با POST cargos/{id}/call گرفته می‌شود. */
+    @SerialName("phone_count") val phoneCount: Int = 0,
+)
+
+@Serializable
+data class CallRequest(val index: Int)
+
+/** پاسخ POST cargos/{id}/call: شماره فقط برای باز کردن شماره‌گیر؛ ذخیره، کش یا نمایش داده نمی‌شود. */
+@Serializable
+data class CallResponse(
+    @SerialName("cargo_id") val cargoId: Long,
+    val index: Int = 1,
+    val phone: String,
+    @SerialName("calls_left_today") val callsLeftToday: Int? = null,   // null یعنی بدون سقف
 )
 
 @Serializable
@@ -162,7 +173,8 @@ data class Announcer(
 
 @Serializable
 data class AnnouncerPhone(
-    val phone: String? = null,                               // اشتراک تمام‌شده → null
+    /** همان شمارهٔ دکمهٔ تماس («شمارهٔ ۱ اعلام‌کننده»)؛ خود شماره نمی‌آید. */
+    val index: Int = 1,
     @SerialName("cargo_count") val cargoCount: Int = 0,
     @SerialName("first_date") val firstDate: String? = null,  // شمسی، رشته
     @SerialName("last_date") val lastDate: String? = null,

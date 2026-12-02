@@ -84,10 +84,14 @@ fun Context.openPayment(url: String) {
     }
 }
 
+/** شماره‌گیر گوشی با شماره (فقط باز می‌کند؛ تماس را خود راننده می‌زند). */
+fun dialIntent(phone: String): Intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))
+
 fun Context.dial(phone: String) {
     try {
-        startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(dialIntent(phone).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(this, phone, Toast.LENGTH_LONG).show()
+        // شماره روی صفحه نوشته نمی‌شود
+        Toast.makeText(this, "برنامهٔ تلفن روی گوشی پیدا نشد.", Toast.LENGTH_LONG).show()
     }
 }

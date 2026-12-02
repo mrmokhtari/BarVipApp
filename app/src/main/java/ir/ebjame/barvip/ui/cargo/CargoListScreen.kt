@@ -1,6 +1,11 @@
 package ir.ebjame.barvip.ui.cargo
 
 import androidx.compose.foundation.layout.Arrangement
+import ir.ebjame.barvip.ui.openUrl
+import ir.ebjame.barvip.data.CallOutcome
+import ir.ebjame.barvip.data.CallController
+import ir.ebjame.barvip.BuildConfig
+import androidx.compose.material3.AlertDialog
 import ir.ebjame.barvip.location.Permissions
 import ir.ebjame.barvip.location.LocationTrackingService
 import ir.ebjame.barvip.data.Announcer
@@ -92,7 +97,17 @@ data class CargoUi(
     val mismatch: String? = null,
     /** bottom sheet سابقهٔ اعلام‌کننده برای بار نامشخص */
     val sheet: AnnouncerSheet? = null,
+    /** دکمهٔ تماسی که منتظر جواب سرور است (cargoId به index) */
+    val calling: Pair<Long, Int>? = null,
+    /** calls_left_today آخرین تماس؛ فقط کمتر از ۱۰ نشان داده می‌شود */
+    val callsLeftToday: Int? = null,
+    val callDialog: CallDialog? = null,
 )
+
+/** پیام خطای تماس؛ kind مشخص می‌کند کنار «باشه» چه دکمه‌ای بیاید. */
+data class CallDialog(val message: String, val kind: Kind) {
+    enum class Kind { Plain, Charge, Support }
+}
 
 data class AnnouncerSheet(
     val cargo: Cargo,
@@ -101,8 +116,9 @@ data class AnnouncerSheet(
     val error: String? = null,
 )
 
-class CargoViewModel(private val repo: Repository) : ViewModel() {
+class CargoViewModel(private val repo: Repository, dial: (String) -> Unit) : ViewModel() {
     val ui = MutableStateFlow(CargoUi())
+    private val calls = CallController(repo::callNumber, dial)
     private var lastLoadAt = 0L
     private var blockedUntil = 0L        // بعد از 429 تا ۳۰ ثانیه دوباره نمی‌پرسد
     private var announcerBlockedUntil = 0L
@@ -191,13 +207,37 @@ class CargoViewModel(private val repo: Repository) : ViewModel() {
     }
 
     fun closeAnnouncer() = ui.update { it.copy(sheet = null) }
+
+    /** دکمهٔ تماس: تا جواب برسد غیرفعال است؛ شماره فقط به شماره‌گیر می‌رود. */
+    fun call(cargoId: Long, index: Int) {
+        if (ui.value.calling != null) return
+        ui.update { it.copy(calling = cargoId to index) }
+        viewModelScope.launch {
+            val outcome = calls.call(cargoId, index)
+            ui.update {
+                when (outcome) {
+                    is CallOutcome.Dialed -> it.copy(calling = null, callsLeftToday = outcome.callsLeftToday)
+                    is CallOutcome.NeedCharge -> it.copy(calling = null, callDialog = CallDialog(outcome.message, CallDialog.Kind.Charge))
+                    is CallOutcome.LimitReached -> it.copy(calling = null, callDialog = CallDialog(outcome.message, CallDialog.Kind.Support))
+                    is CallOutcome.Failed -> it.copy(calling = null, callDialog = CallDialog(outcome.message, CallDialog.Kind.Plain))
+                }
+            }
+        }
+    }
+
+    fun closeCallDialog() = ui.update { it.copy(callDialog = null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     val context = LocalContext.current
-    val vm: CargoViewModel = viewModel(factory = viewModelFactory { initializer { CargoViewModel(context.repository) } })
+    val vm: CargoViewModel = viewModel(factory = viewModelFactory {
+        initializer {
+            val app = context.applicationContext
+            CargoViewModel(context.repository) { phone -> app.dial(phone) }
+        }
+    })
     val s by vm.ui.collectAsStateWithLifecycle()
 
     val tracking by TrackingState.state.collectAsStateWithLifecycle()
@@ -266,7 +306,10 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                     items(s.items, key = { it.id }) { c ->
                         CargoCard(
                             c,
-                            onCall = { context.dial(it) },
+                            subscriptionActive = s.subscriptionActive,
+                            calling = s.calling,
+                            callsLeftToday = s.callsLeftToday,
+                            onCall = { index -> vm.call(c.id, index) },
                             onOpenPlans = onOpenPlans,
                             onOpenAnnouncer = { vm.openAnnouncer(c) },
                         )
@@ -274,6 +317,23 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                 }
             }
         }
+    }
+
+    s.callDialog?.let { d ->
+        AlertDialog(
+            onDismissRequest = vm::closeCallDialog,
+            text = { Text(d.message, color = Ink) },
+            confirmButton = {
+                when (d.kind) {
+                    CallDialog.Kind.Charge -> TextButton(onClick = { vm.closeCallDialog(); onOpenPlans() }) { Text("شارژ حساب") }
+                    CallDialog.Kind.Support -> TextButton(onClick = { vm.closeCallDialog(); context.openUrl(BuildConfig.BOT_URL_BALE) }) { Text("پشتیبانی") }
+                    CallDialog.Kind.Plain -> TextButton(onClick = vm::closeCallDialog) { Text("باشه") }
+                }
+            },
+            dismissButton = {
+                if (d.kind != CallDialog.Kind.Plain) TextButton(onClick = vm::closeCallDialog) { Text("بستن") }
+            },
+        )
     }
 
     s.sheet?.let { sheet ->
@@ -296,7 +356,15 @@ private val CallGreen = Color(0xFF2E7D32)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Unit, onOpenAnnouncer: () -> Unit) {
+private fun CargoCard(
+    c: Cargo,
+    subscriptionActive: Boolean,
+    calling: Pair<Long, Int>?,
+    callsLeftToday: Int?,
+    onCall: (index: Int) -> Unit,
+    onOpenPlans: () -> Unit,
+    onOpenAnnouncer: () -> Unit,
+) {
     val bg = if (c.verified) VerifiedBg else UnknownBg
     val edge = if (c.verified) VerifiedEdge else UnknownEdge
     val badgeInk = if (c.verified) VerifiedInk else UnknownInk
@@ -335,27 +403,34 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                     c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
                     c.fare?.takeIf { it.isNotBlank() }?.let { Info("کرایه", it.faDigits()) }
                 }
-                // شماره‌ها روی صفحه نوشته نمی‌شوند (جلوگیری از جمع‌آوری خودکار)؛ فقط با دکمهٔ تماس
-                // در شماره‌گیر گوشی باز می‌شوند. شماره‌های داخل توضیحات هم پوشانده می‌شوند.
+                // description را سرور پوشانده است؛ اپ پوشاندن جداگانه‌ای انجام نمی‌دهد
                 c.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(maskPhoneNumbers(it).faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
+                    Text(it.faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
                 }
-                if (c.phones.isNotEmpty()) {
-                    // برای هر شمارهٔ قابل شماره‌گیری یک دکمهٔ جدا؛ هیچ split در اپ انجام نمی‌شود
-                    c.phones.forEachIndexed { i, number ->
+                if (subscriptionActive) {
+                    // phone_count دکمه؛ شماره فقط با زدن دکمه از سرور گرفته و به شماره‌گیر داده می‌شود
+                    for (index in 1..c.phoneCount) {
+                        val busy = calling == (c.id to index)
                         Button(
-                            onClick = { onCall(number) },
+                            onClick = { onCall(index) },
+                            enabled = calling == null,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = CallGreen, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CallGreen, contentColor = Color.White,
+                                disabledContainerColor = CallGreen.copy(alpha = 0.55f), disabledContentColor = Color.White,
+                            ),
                         ) {
-                            Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
+                            if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                            else Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                if (c.phones.size == 1) "تماس با صاحب بار"
-                                else "تماس ${(i + 1).fa()}",
+                                if (c.phoneCount == 1) "تماس با صاحب بار" else "تماس ${index.fa()}",
                                 fontWeight = FontWeight.Bold,
                             )
                         }
+                    }
+                    if (c.phoneCount > 0 && callsLeftToday != null && callsLeftToday < 10) {
+                        Text("${callsLeftToday.fa()} تماس دیگر تا فردا", color = InkSoft, style = MaterialTheme.typography.bodyMedium)
                     }
                 } else {
                     OutlinedButton(
@@ -363,7 +438,7 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
                         border = BorderStroke(1.dp, InkSoft),
-                    ) { Text("شارژ حساب (برای دیدن شماره)", fontWeight = FontWeight.Bold) }
+                    ) { Text("شارژ حساب", fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -400,13 +475,13 @@ private fun AnnouncerSheetContent(sheet: AnnouncerSheet) {
             sheet.error != null -> Text(sheet.error, color = Color(0xFFB71C1C), fontWeight = FontWeight.Bold)
             sheet.data != null && sheet.data.phones.isEmpty() ->
                 Text("سابقه‌ای برای اعلام‌کنندهٔ این بار ثبت نشده است.", color = Ink)
-            sheet.data != null -> sheet.data.phones.forEachIndexed { i, p ->
+            sheet.data != null -> sheet.data.phones.forEach { p ->
                 val tone = riskTone(p.riskLevel)
                 Card(colors = CardDefaults.cardColors(containerColor = tone.bg(), contentColor = Ink)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         // خود شماره نمایش داده نمی‌شود
                         Text(
-                            if (sheet.data.phones.size == 1) "شمارهٔ اعلام‌کننده" else "شمارهٔ ${(i + 1).fa()} اعلام‌کننده",
+                            if (sheet.data.phones.size == 1) "شمارهٔ اعلام‌کننده" else "شمارهٔ ${p.index.fa()} اعلام‌کننده",
                             fontWeight = FontWeight.Bold, color = Ink,
                         )
                         Text(announcerSummary(p), color = Ink)

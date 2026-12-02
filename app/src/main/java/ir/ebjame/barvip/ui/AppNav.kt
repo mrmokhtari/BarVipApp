@@ -57,7 +57,7 @@ private fun UpdateDialog(info: VersionInfo, onDownload: () -> Unit, onLater: () 
         onDismissRequest = onLater,
         title = { Text("نسخهٔ جدید آمده" + (info.versionName?.let { " (${it.faDigits()})" } ?: "")) },
         text = { Text(info.notes?.takeIf { it.isNotBlank() } ?: "نسخهٔ جدید اعلام بار ویژه آماده است.") },
-        confirmButton = { TextButton(onClick = onDownload) { Text("دانلود") } },
+        confirmButton = { TextButton(onClick = onDownload) { Text("دریافت نسخهٔ جدید") } },
         dismissButton = { TextButton(onClick = onLater) { Text("بعداً") } },
     )
 }
@@ -80,11 +80,11 @@ private fun ForceUpdateScreen(info: VersionInfo) {
             "تا نصب نسخهٔ جدید، اپ و دریافت بار کار نمی‌کنند.",
             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error,
         )
-        Button(onClick = { context.openDownload(info.url) }, modifier = Modifier.fillMaxWidth()) { Text("دانلود") }
+        Button(onClick = { context.openDownload(info.url) }, modifier = Modifier.fillMaxWidth()) { Text("دریافت نسخهٔ جدید") }
     }
 }
 
-/** «دانلود» فقط آدرس را در مرورگر باز می‌کند (نصب درون‌اپی نداریم). */
+/** «دریافت نسخهٔ جدید» فقط url را در مرورگر باز می‌کند (نصب درون‌اپی نداریم). */
 private fun android.content.Context.openDownload(url: String?) {
     val safe = url?.takeIf { it.startsWith("https://") } ?: "https://ebjame.ir/download/barvip.apk"
     openUrl(safe)

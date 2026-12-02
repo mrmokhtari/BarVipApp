@@ -145,17 +145,17 @@ class ApiR8Test {
     @Test fun cargos_withAndWithoutCoords() = runBlocking<Unit> {
         val json = """{"total":2,"subscription_active":false,"max_cargo_id":1682937,"items":[
             {"id":1682937,"from_place":"تهران","to_place":"قم","from_lat":35.68,"from_lon":51.38,"distance_km":4.7,
-             "car_name":"نیسان","weight":"2.5","fare":"توافقی","phone":"09121234567,09351234567","phones":["09121234567","+989351234567"],
+             "car_name":"نیسان","weight":"2.5","fare":"توافقی","phone_count":2,
              "description":"تماس ***","verified":true,"created_at":1798000000},
             {"id":1682930,"from_place":null,"to_place":null,"from_lat":35.7,"from_lon":51.4,"distance_km":9.1,
-             "car_name":null,"weight":null,"fare":null,"phone":null,"phones":[],"description":null,"verified":false,"created_at":1797990000}]}"""
+             "car_name":null,"weight":null,"fare":null,"phone_count":0,"description":null,"verified":false,"created_at":1797990000}]}"""
         server.enqueue(ok(json))
         val r = api.cargos(35.68, 51.38, 100)
         assertEquals("/app-api/v1/cargos?lat=35.68&lon=51.38&radius=100", take().path)
         assertEquals(2, r.total); assertFalse(r.subscriptionActive)
         assertEquals("توافقی", r.items[0].fare); assertTrue(r.items[0].verified)
-        assertEquals(listOf("09121234567", "+989351234567"), r.items[0].phones)
-        assertTrue(r.items[1].phones.isEmpty())
+        assertEquals(2, r.items[0].phoneCount)
+        assertEquals(0, r.items[1].phoneCount)
         assertNull(r.items[1].fromPlace); assertEquals(9.1, r.items[1].distanceKm, 1e-9)
 
         server.enqueue(ok(json))
@@ -165,9 +165,9 @@ class ApiR8Test {
 
     @Test fun announcer() = runBlocking<Unit> {
         server.enqueue(ok("""{"cargo_id":1684907,"verified":false,"phones":[
-            {"phone":"09981912626","cargo_count":29,"first_date":"1405/08/24","last_date":"1405/09/11",
+            {"index":1,"cargo_count":29,"first_date":"1405/08/24","last_date":"1405/09/11",
              "active_days":17,"fraud_reported":false,"risk_percent":60,"risk_level":"high"},
-            {"phone":null,"cargo_count":3,"first_date":"1405/09/10","last_date":"1405/09/11",
+            {"index":2,"cargo_count":3,"first_date":"1405/09/10","last_date":"1405/09/11",
              "active_days":2,"fraud_reported":true,"risk_percent":90,"risk_level":"severe"}]}"""))
         val a = api.announcer(1684907)
         val req = take()
@@ -175,7 +175,7 @@ class ApiR8Test {
         assertEquals(2, a.phones.size)
         assertEquals(29, a.phones[0].cargoCount); assertEquals("1405/08/24", a.phones[0].firstDate)
         assertEquals("high", a.phones[0].riskLevel); assertEquals(60, a.phones[0].riskPercent)
-        assertNull(a.phones[1].phone); assertTrue(a.phones[1].fraudReported)
+        assertEquals(2, a.phones[1].index); assertTrue(a.phones[1].fraudReported)
 
         server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"cargo_not_found","message":"بار پیدا نشد"}"""))
         val e = runCatching { api.announcer(1) }.exceptionOrNull()!!.toAppError()
@@ -193,6 +193,23 @@ class ApiR8Test {
         assertEquals("فقط همان یک درخواست؛ هیچ auth/refresh", 1, server.requestCount)
         assertNull(store.accessToken); assertNull(store.refreshToken)
         assertEquals("حساب شما روی گوشی دیگری وارد شد.", store.lastClearReason)
+    }
+
+    /** سناریوی «تماس روی بار دو شماره‌ای» روی کد R8: دکمهٔ ۲ → POST call → Intent.ACTION_DIAL با tel: */
+    @Test fun callSecondNumber_opensDialIntent() = runBlocking<Unit> {
+        server.enqueue(ok("""{"cargo_id":1682937,"index":2,"phone":"09351234567","calls_left_today":7}"""))
+        var intent: android.content.Intent? = null
+        val calls = ir.ebjame.barvip.data.CallController(
+            { id, index -> runCatching { api.call(id, ir.ebjame.barvip.data.CallRequest(index)) } },
+            { phone -> intent = ir.ebjame.barvip.ui.dialIntent(phone) },
+        )
+        val out = calls.call(1682937, 2)
+        val req = take()
+        assertEquals("/app-api/v1/cargos/1682937/call", req.path)
+        assertEquals(2, req.json().getInt("index"))
+        assertEquals(android.content.Intent.ACTION_DIAL, intent!!.action)
+        assertEquals("tel:09351234567", intent!!.data.toString())
+        assertEquals(ir.ebjame.barvip.data.CallOutcome.Dialed(7), out)
     }
 
     @Test fun stop() = runBlocking<Unit> {

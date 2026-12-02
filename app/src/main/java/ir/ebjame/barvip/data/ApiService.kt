@@ -43,6 +43,10 @@ interface ApiService {
     @POST("cargos/stop")
     suspend fun stopTracking(): TrackingStatus
 
+    /** شمارهٔ صاحب بار، فقط وقتی راننده دکمهٔ تماس را می‌زند (index از ۱). */
+    @POST("cargos/{id}/call")
+    suspend fun call(@Path("id") cargoId: Long, @Body body: CallRequest): CallResponse
+
     /** فقط وقتی راننده یک بار نامشخص را باز می‌کند (سقف ۱۲۰ در ساعت). */
     @GET("cargos/{id}/announcer")
     suspend fun announcer(@Path("id") cargoId: Long): Announcer

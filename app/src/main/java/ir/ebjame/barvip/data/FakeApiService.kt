@@ -31,7 +31,8 @@ class FakeApiService : ApiService {
         Vehicle(5, "کامیون جفت"), Vehicle(6, "تریلی"), Vehicle(7, "یخچال‌دار"), Vehicle(8, "کمپرسی"),
     )
 
-    private data class FakeCargo(val c: Cargo, val lat: Double, val lon: Double)
+    private data class FakeCargo(val c: Cargo, val lat: Double, val lon: Double, val phones: List<String>)
+    private var callsLeft = 12
     private val cargos = mutableListOf<FakeCargo>()
     private var center: Pair<Double, Double>? = null
     private var nextId = 884200L
@@ -112,8 +113,6 @@ class FakeApiService : ApiService {
             .map { f ->
                 f.c.copy(
                     distanceKm = distanceKm(lat, lon, f.lat, f.lon),
-                    phone = if (active) f.c.phone else null,
-                    phones = if (active) f.c.phone?.split(",").orEmpty() else emptyList(),
                 )
             }
         return CargoListResponse(items, items.size, active, items.maxOfOrNull { it.id })
@@ -121,20 +120,32 @@ class FakeApiService : ApiService {
 
     override suspend fun announcer(cargoId: Long): Announcer {
         delay(700)
-        val c = cargos.firstOrNull { it.c.id == cargoId }?.c
+        val f = cargos.firstOrNull { it.c.id == cargoId }
             ?: throw apiError(404, "cargo_not_found", "این بار دیگر موجود نیست.")
+        val c = f.c
         if (c.verified) return Announcer(cargoId, true, emptyList())
-        val active = me.subscriptionExpiresAt > now
         val levels = listOf("good" to 12, "unknown" to 35, "high" to 60, "severe" to 88)
-        return Announcer(cargoId, false, c.phone.orEmpty().split(",").mapIndexed { i, ph ->
+        return Announcer(cargoId, false, f.phones.mapIndexed { i, _ ->
             val (level, pct) = levels[((cargoId + i) % levels.size).toInt()]
             AnnouncerPhone(
-                phone = if (active) ph else null,
+                index = i + 1,
                 cargoCount = 3 + ((cargoId + i) % 40).toInt(),
                 firstDate = "1405/08/24", lastDate = "1405/09/11", activeDays = 17,
                 fraudReported = level == "severe", riskPercent = pct, riskLevel = level,
             )
         })
+    }
+
+    override suspend fun call(cargoId: Long, body: CallRequest): CallResponse {
+        delay(500)
+        val f = cargos.firstOrNull { it.c.id == cargoId }
+            ?: throw apiError(404, "cargo_not_found", "این بار دیگر موجود نیست.")
+        if (me.subscriptionExpiresAt <= now) throw apiError(403, "subscription_expired", "اشتراک شما تمام شده است. برای تماس، حساب را شارژ کنید.")
+        if (f.phones.isEmpty()) throw apiError(404, "no_phone", "برای این بار شماره‌ای ثبت نشده.")
+        if (body.index !in 1..f.phones.size) throw apiError(400, "invalid_index", "شمارهٔ انتخاب‌شده نامعتبر است.")
+        if (callsLeft <= 0) throw apiError(429, "call_limit", "سقف تماس امروز پر شده است. برای افزایش سقف با پشتیبانی تماس بگیرید.")
+        callsLeft--
+        return CallResponse(cargoId, body.index, f.phones[body.index - 1], callsLeft)
     }
 
     private fun fakePhones(): List<String> =
@@ -207,6 +218,7 @@ class FakeApiService : ApiService {
         val from = places.random()
         val to = places.filter { it != from }.random()
         val good = goods.random()
+        val phones = fakePhones()
         cargos += FakeCargo(
             Cargo(
                 id = nextId++,
@@ -216,12 +228,12 @@ class FakeApiService : ApiService {
                 carName = me.carName,
                 weight = "${Random.nextInt(1, 25)} تن",
                 fare = "${Random.nextInt(4, 60)} میلیون تومان",
-                phone = fakePhones().joinToString(","),
+                phoneCount = phones.size,
                 description = "بار $good، بارگیری ${listOf("امروز", "فردا صبح", "فوری").random()}",
                 verified = Random.nextBoolean(),
                 createdAt = now - ageSec,
             ),
-            lat + dLat, lon + dLon,
+            lat + dLat, lon + dLon, phones,
         )
     }
 
