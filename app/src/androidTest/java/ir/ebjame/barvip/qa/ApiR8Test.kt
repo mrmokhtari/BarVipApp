@@ -122,7 +122,7 @@ class ApiR8Test {
 
     @Test fun location_sendsStartAndSince() = runBlocking<Unit> {
         server.enqueue(ok("""{"tracking_active":true,"nearby_count":93,"new_count":2,"max_cargo_id":1682937,
-            "subscription_active":true,"next_report_after":60}"""))
+            "subscription_active":true,"next_report_after":60,"support_last_reply_id":130}"""))
         val r = api.reportLocation(LocationReport(35.6892, 51.389, 12.5f, 1798000000, 1682930, start = true))
         val body = take().json()
         assertEquals(35.6892, body.getDouble("lat"), 1e-9)
@@ -131,6 +131,7 @@ class ApiR8Test {
         assertTrue("start باید همیشه فرستاده شود", body.getBoolean("start"))
         assertEquals(93, r.nearbyCount); assertEquals(2, r.newCount)
         assertEquals(1682937L, r.maxCargoId); assertEquals(60, r.nextReportAfter)
+        assertEquals(130L, r.supportLastReplyId)
 
         // گزارش خودکار: start=false هم باید در بدنه باشد؛ since_id خالی فرستاده نشود
         server.enqueue(ok("""{"tracking_active":false,"nearby_count":0,"new_count":0,"max_cargo_id":null,
@@ -210,6 +211,42 @@ class ApiR8Test {
         assertEquals(android.content.Intent.ACTION_DIAL, intent!!.action)
         assertEquals("tel:09351234567", intent!!.data.toString())
         assertEquals(ir.ebjame.barvip.data.CallOutcome.Dialed(7), out)
+    }
+
+    /** پشتیبانی روی کد R8: ساخت گزارش، polling با since_id، ارسال پیام، فهرست */
+    @Test fun support() = runBlocking<Unit> {
+        val t = """{"id":17,"kind":"fraud","status":"open","cargo_id":1684907,"created_at":1798000000,
+            "updated_at":1798000100,"waiting_reply":true,"messages":[{"id":120,"role":"user","text":"پول خواست","created_at":1798000000}]}"""
+        server.enqueue(ok(t))
+        val created = api.createTicket(ir.ebjame.barvip.data.NewTicketRequest("fraud", "قبل از بارگیری پول خواست", 1684907, 2))
+        val r1 = take()
+        assertEquals("/app-api/v1/support/tickets", r1.path)
+        val b = r1.json()
+        assertEquals("fraud", b.getString("kind")); assertEquals(1684907L, b.getLong("cargo_id")); assertEquals(2, b.getInt("phone_index"))
+        assertFalse(b.has("phone"))
+        assertEquals(17L, created.id); assertTrue(created.waitingReply)
+
+        server.enqueue(ok("""{"id":17,"kind":"fraud","status":"answered","waiting_reply":false,
+            "messages":[{"id":130,"role":"admin","text":"بررسی شد","created_at":1798000100}]}"""))
+        val polled = api.ticket(17, 120)
+        assertEquals("/app-api/v1/support/tickets/17?since_id=120", take().path)
+        assertEquals("admin", polled.messages[0].role)
+
+        server.enqueue(ok(t))
+        api.sendSupportMessage(17, ir.ebjame.barvip.data.SupportTextRequest("ممنون"))
+        val r3 = take()
+        assertEquals("/app-api/v1/support/tickets/17/messages", r3.path)
+        assertEquals("ممنون", r3.json().getString("text"))
+
+        server.enqueue(ok("""{"last_reply_id":130,"items":[{"id":17,"kind":"fraud","status":"answered","last_reply_id":130,
+            "last_message":{"id":130,"role":"admin","text":"بررسی شد"}}]}"""))
+        val list = api.tickets()
+        assertEquals("/app-api/v1/support/tickets", take().path)
+        assertEquals(130L, list.lastReplyId); assertEquals("admin", list.items[0].lastMessage!!.role)
+
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"ticket_closed","message":"این گفتگو بسته شده."}"""))
+        val e = runCatching { api.sendSupportMessage(17, ir.ebjame.barvip.data.SupportTextRequest("x")) }.exceptionOrNull()!!.toAppError()
+        assertEquals("ticket_closed", e.code)
     }
 
     @Test fun stop() = runBlocking<Unit> {

@@ -13,8 +13,8 @@ android {
         applicationId = "ir.ebjame.barvip"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.3.0"
 
         // ---- پیکربندی (تنها جای این مقدارها) ----
         // آدرس API از دید اپ: فقط پروکسی سایت (docs/APP-DEVELOPER-NOTES.md بخش ۲)

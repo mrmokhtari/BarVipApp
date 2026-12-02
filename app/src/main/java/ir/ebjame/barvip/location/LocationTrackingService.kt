@@ -20,6 +20,7 @@ import ir.ebjame.barvip.BarVipApp
 import ir.ebjame.barvip.data.TrackingState
 import ir.ebjame.barvip.data.toAppError
 import ir.ebjame.barvip.notify.Notifications
+import ir.ebjame.barvip.support.supportReplyDecision
 import ir.ebjame.barvip.ui.AppVisibility
 import ir.ebjame.barvip.repository
 import kotlinx.coroutines.Job
@@ -173,6 +174,10 @@ class LocationTrackingService : LifecycleService() {
                         session.lastNotifiedCargoId = maxId
                         Notifications.showNewCargo(this, r.newCount, r.nearbyCount)
                     }
+                    // پاسخ پشتیبانی: بار اول فقط ذخیره، بعد از آن اگر بزرگ‌تر بود اعلان در کانال «پشتیبانی»
+                    val support = supportReplyDecision(session.supportLastReplyId, r.supportLastReplyId)
+                    if (support.newStored != session.supportLastReplyId) session.supportLastReplyId = support.newStored
+                    if (support.notify) Notifications.showSupportReply(this)
                     intervalMs = serverIntervalMs(r.nextReportAfter)
                     waitMs = intervalMs
                 }

@@ -9,6 +9,7 @@ import androidx.compose.material3.AlertDialog
 import ir.ebjame.barvip.location.Permissions
 import ir.ebjame.barvip.location.LocationTrackingService
 import ir.ebjame.barvip.data.Announcer
+import ir.ebjame.barvip.ui.support.FraudReportContent
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.CircularProgressIndicator
@@ -102,7 +103,13 @@ data class CargoUi(
     /** calls_left_today آخرین تماس؛ فقط کمتر از ۱۰ نشان داده می‌شود */
     val callsLeftToday: Int? = null,
     val callDialog: CallDialog? = null,
+    /** bottom sheet «⛔ گزارش کلاهبرداری» */
+    val fraud: FraudSheet? = null,
+    /** بعد از ارسال گزارش، همان گفتگو باز شود */
+    val openChat: Long? = null,
 )
+
+data class FraudSheet(val cargo: Cargo, val index: Int, val sending: Boolean = false, val error: String? = null)
 
 /** پیام خطای تماس؛ kind مشخص می‌کند کنار «باشه» چه دکمه‌ای بیاید. */
 data class CallDialog(val message: String, val kind: Kind) {
@@ -226,11 +233,40 @@ class CargoViewModel(private val repo: Repository, dial: (String) -> Unit) : Vie
     }
 
     fun closeCallDialog() = ui.update { it.copy(callDialog = null) }
+
+    /** گزارش کلاهبرداری روی یک بار؛ از صفحهٔ سابقه، همان index از پیش انتخاب می‌شود. */
+    fun openFraud(c: Cargo, index: Int = 1) =
+        ui.update { it.copy(sheet = null, fraud = FraudSheet(c, index.coerceIn(1, maxOf(1, c.phoneCount)))) }
+
+    fun closeFraud() = ui.update { if (it.fraud?.sending == true) it else it.copy(fraud = null) }
+
+    fun sendFraud(index: Int, text: String) {
+        val f = ui.value.fraud ?: return
+        if (f.sending) return
+        ui.update { it.copy(fraud = f.copy(index = index, sending = true, error = null)) }
+        viewModelScope.launch {
+            // فقط cargo_id و phone_index؛ خود شماره هیچ‌جا فرستاده یا نمایش داده نمی‌شود
+            repo.reportFraud(f.cargo.id, index, text)
+                .onSuccess { t -> ui.update { it.copy(fraud = null, openChat = t.id) } }
+                .onFailure { e ->
+                    val err = e.toAppError()
+                    val msg = if (err.code == "cargo_not_found") "این بار دیگر موجود نیست." else err.message
+                    ui.update { st -> st.copy(fraud = st.fraud?.copy(sending = false, error = msg)) }
+                }
+        }
+    }
+
+    fun chatOpened() = ui.update { it.copy(openChat = null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
+fun CargoListScreen(
+    onBack: () -> Unit,
+    onOpenPlans: () -> Unit,
+    onOpenSupport: () -> Unit,
+    onOpenChat: (Long) -> Unit,
+) {
     val context = LocalContext.current
     val vm: CargoViewModel = viewModel(factory = viewModelFactory {
         initializer {
@@ -244,6 +280,7 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     LaunchedEffect(Unit) { Notifications.cancelNewCargo(context) }
     LaunchedEffect(tracking.maxCargoId) { vm.onTrackingUpdate(tracking.maxCargoId, tracking.newCount) }
     LaunchedEffect(tracking.lastSyncAt) { if (tracking.lastSyncAt != null) vm.onReported() }
+    LaunchedEffect(s.openChat) { s.openChat?.let { vm.chatOpened(); onOpenChat(it) } }
 
     /** «شروع دریافت بار»: همان POST location با start=true؛ بعد از اولین پاسخ فهرست دوباره گرفته می‌شود. */
     fun startTracking() {
@@ -312,6 +349,7 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                             onCall = { index -> vm.call(c.id, index) },
                             onOpenPlans = onOpenPlans,
                             onOpenAnnouncer = { vm.openAnnouncer(c) },
+                            onReportFraud = { vm.openFraud(c) },
                         )
                     }
                 }
@@ -331,14 +369,30 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                 }
             },
             dismissButton = {
-                if (d.kind != CallDialog.Kind.Plain) TextButton(onClick = vm::closeCallDialog) { Text("بستن") }
+                Row {
+                    // «سؤال دارید؟» → پشتیبانی داخل اپ (لینک بله هم در دکمهٔ «پشتیبانی» می‌ماند)
+                    if (d.kind == CallDialog.Kind.Support) TextButton(onClick = { vm.closeCallDialog(); onOpenSupport() }) { Text("سؤال دارید؟") }
+                    if (d.kind != CallDialog.Kind.Plain) TextButton(onClick = vm::closeCallDialog) { Text("بستن") }
+                }
             },
         )
     }
 
     s.sheet?.let { sheet ->
         ModalBottomSheet(onDismissRequest = vm::closeAnnouncer, containerColor = Color.White) {
-            AnnouncerSheetContent(sheet)
+            AnnouncerSheetContent(sheet, onReport = { index -> vm.openFraud(sheet.cargo, index) })
+        }
+    }
+
+    s.fraud?.let { f ->
+        ModalBottomSheet(onDismissRequest = vm::closeFraud, containerColor = Color.White) {
+            FraudReportContent(
+                phoneCount = f.cargo.phoneCount,
+                initialIndex = f.index,
+                sending = f.sending,
+                error = f.error,
+                onSend = vm::sendFraud,
+            )
         }
     }
 }
@@ -364,6 +418,7 @@ private fun CargoCard(
     onCall: (index: Int) -> Unit,
     onOpenPlans: () -> Unit,
     onOpenAnnouncer: () -> Unit,
+    onReportFraud: () -> Unit,
 ) {
     val bg = if (c.verified) VerifiedBg else UnknownBg
     val edge = if (c.verified) VerifiedEdge else UnknownEdge
@@ -440,6 +495,10 @@ private fun CargoCard(
                         border = BorderStroke(1.dp, InkSoft),
                     ) { Text("شارژ حساب", fontWeight = FontWeight.Bold) }
                 }
+                // ⛔ گزارش کلاهبرداری روی این بار
+                TextButton(onClick = onReportFraud) {
+                    Text("⛔ گزارش کلاهبرداری", color = Color(0xFFB71C1C), fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
@@ -456,7 +515,7 @@ private fun RiskTone.ink() = when (this) {
 
 /** سابقهٔ اعلام‌کنندهٔ بار نامشخص (همان چیزی که ربات نشان می‌دهد). */
 @Composable
-private fun AnnouncerSheetContent(sheet: AnnouncerSheet) {
+private fun AnnouncerSheetContent(sheet: AnnouncerSheet, onReport: (index: Int) -> Unit) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -492,6 +551,9 @@ private fun AnnouncerSheetContent(sheet: AnnouncerSheet) {
                             modifier = Modifier.background(Color(0xFFC62828), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp),
                         )
+                        TextButton(onClick = { onReport(p.index) }) {
+                            Text("گزارش این شماره", color = Color(0xFFB71C1C), fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

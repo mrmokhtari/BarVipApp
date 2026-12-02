@@ -40,6 +40,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import ir.ebjame.barvip.ui.support.SupportChatScreen
+import ir.ebjame.barvip.ui.support.SupportListScreen
 import ir.ebjame.barvip.location.LocationTrackingService
 import ir.ebjame.barvip.repository
 import ir.ebjame.barvip.ui.cargo.CargoListScreen
@@ -141,6 +145,9 @@ object Routes {
     const val CARGOS = "cargos"
     const val PLANS = "plans"
     const val REFERRALS = "referrals"
+    const val SUPPORT = "support"
+    const val SUPPORT_CHAT = "support/{id}"
+    fun supportChat(id: Long) = "support/$id"
 }
 
 @Composable
@@ -204,6 +211,7 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
         when (e) {
             ExternalEvent.OpenCargos -> nav.navigate(Routes.CARGOS) { launchSingleTop = true }
             ExternalEvent.OpenVehicle -> nav.navigate(Routes.VEHICLE) { launchSingleTop = true }
+            ExternalEvent.OpenSupport -> nav.navigate(Routes.SUPPORT) { launchSingleTop = true }
             is ExternalEvent.PaymentReturned -> {
                 nav.popBackStack(Routes.HOME, inclusive = false)
                 checkPayment(e.ok)
@@ -252,16 +260,38 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
                 onOpenPlans = { nav.navigate(Routes.PLANS) },
                 onOpenReferrals = { nav.navigate(Routes.REFERRALS) },
                 onChangeVehicle = { nav.navigate(Routes.VEHICLE) },
+                onOpenSupport = { nav.navigate(Routes.SUPPORT) { launchSingleTop = true } },
             )
         }
         composable(Routes.VEHICLE) {
             VehicleScreen(onDone = { nav.popBackStack() })
         }
         composable(Routes.CARGOS) {
-            CargoListScreen(onBack = { nav.popBackStack() }, onOpenPlans = { nav.navigate(Routes.PLANS) })
+            CargoListScreen(
+                onBack = { nav.popBackStack() },
+                onOpenPlans = { nav.navigate(Routes.PLANS) },
+                onOpenSupport = { nav.navigate(Routes.SUPPORT) { launchSingleTop = true } },
+                onOpenChat = { id -> nav.navigate(Routes.supportChat(id)) },
+            )
         }
         composable(Routes.PLANS) {
             PlansScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.SUPPORT) {
+            SupportListScreen(
+                onBack = { nav.popBackStack() },
+                onOpenChat = { id -> nav.navigate(Routes.supportChat(id)) },
+            )
+        }
+        composable(
+            Routes.SUPPORT_CHAT,
+            arguments = listOf(navArgument("id") { type = NavType.LongType }),
+        ) { entry ->
+            SupportChatScreen(
+                ticketId = entry.arguments?.getLong("id") ?: 0L,
+                onBack = { nav.popBackStack() },
+                onOpenChat = { id -> nav.navigate(Routes.supportChat(id)) { popUpTo(Routes.SUPPORT) } },
+            )
         }
         composable(Routes.REFERRALS) {
             ReferralScreen(onBack = { nav.popBackStack() })

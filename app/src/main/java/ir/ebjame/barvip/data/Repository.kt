@@ -154,6 +154,22 @@ class Repository(
 
     suspend fun referrals() = apiCall { api.referrals() }
 
+    // ---- پشتیبانی ----
+    suspend fun askQuestion(text: String) = apiCall { api.createTicket(NewTicketRequest("question", text)) }
+
+    /** گزارش کلاهبرداری: فقط cargo_id و index؛ خود شماره هرگز فرستاده نمی‌شود. */
+    suspend fun reportFraud(cargoId: Long, phoneIndex: Int, text: String) = apiCall {
+        api.createTicket(NewTicketRequest("fraud", text, cargoId, phoneIndex))
+    }
+
+    suspend fun ticket(id: Long, sinceId: Long?) = apiCall { api.ticket(id, sinceId) }
+    suspend fun sendSupportMessage(id: Long, text: String) = apiCall { api.sendSupportMessage(id, SupportTextRequest(text)) }
+
+    /** با باز شدن فهرست، مبنای اعلان «پاسخ پشتیبانی» برابر last_reply_id فهرست می‌شود. */
+    suspend fun tickets() = apiCall {
+        api.tickets().also { list -> list.lastReplyId?.let { session.supportLastReplyId = it } }
+    }
+
     suspend fun logout() {
         session.refreshToken?.let { apiCall { api.logout(RefreshRequest(it)) } }
         session.clear()

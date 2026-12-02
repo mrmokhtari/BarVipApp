@@ -51,6 +51,19 @@ interface ApiService {
     @GET("cargos/{id}/announcer")
     suspend fun announcer(@Path("id") cargoId: Long): Announcer
 
+    // ---- پشتیبانی ----
+    @POST("support/tickets")
+    suspend fun createTicket(@Body body: NewTicketRequest): SupportTicket
+
+    @GET("support/tickets/{id}")
+    suspend fun ticket(@Path("id") id: Long, @Query("since_id") sinceId: Long?): SupportTicket
+
+    @POST("support/tickets/{id}/messages")
+    suspend fun sendSupportMessage(@Path("id") id: Long, @Body body: SupportTextRequest): SupportTicket
+
+    @GET("support/tickets")
+    suspend fun tickets(): SupportTicketList
+
     // ---- اشتراک و دعوت ----
     @GET("plans")
     suspend fun plans(): List<Plan>

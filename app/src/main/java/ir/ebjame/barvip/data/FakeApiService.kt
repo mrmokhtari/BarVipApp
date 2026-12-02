@@ -94,6 +94,8 @@ class FakeApiService : ApiService {
             maxCargoId = near.maxOfOrNull { it.c.id },
             subscriptionActive = me.subscriptionActive,
             nextReportAfter = 60,
+            supportLastReplyId = supportTickets.flatMap { advance(it); it.msgs }
+                .filter { it.role != "user" }.maxOfOrNull { it.id },
         )
     }
 
@@ -171,6 +173,88 @@ class FakeApiService : ApiService {
         me = me.copy(subscriptionExpiresAt = base + days * 86400L, subscriptionActive = true)
         // در نسخهٔ نمایشی درگاهی نیست: مستقیم «پرداخت موفق» برمی‌گردد
         return PaymentResponse("demo-${Random.nextInt(100000)}", "barvip://payment/result?status=ok")
+    }
+
+    // ---- پشتیبانی ساختگی: دستیار ~۶ ثانیه بعد، «پشتیبان» برای گزارش ~۲۰ ثانیه بعد جواب می‌دهد ----
+    private class FakeTicket(
+        val id: Long, val kind: String, val cargoId: Long?, val createdAt: Long,
+        var status: String, val msgs: MutableList<SupportMessage>, var pendingSince: Long?,
+    )
+    private val supportTickets = mutableListOf<FakeTicket>()
+    private var nextMsgId = 100L
+
+    private fun advance(t: FakeTicket) {
+        val since = t.pendingSince ?: return
+        val n = now
+        if (n - since >= 6 && t.msgs.lastOrNull()?.role == "user") {
+            val q = t.msgs.last().text
+            t.msgs += SupportMessage(nextMsgId++, "ai",
+                if (t.kind == "fraud") "گزارش شما ثبت شد و برای بررسی به پشتیبانی فرستاده شد. تا روشن شدن موضوع، قبل از بارگیری هیچ پولی واریز نکنید."
+                else if (q.contains("بار")) "برای گرفتن بار، در صفحهٔ اصلی «شروع دریافت بار» را بزنید. بارهای ۱۰۰ کیلومتری شما خودکار نمایش داده می‌شوند و با «تماس» با صاحب بار حرف بزنید."
+                else "سلام. پیامتان رسید. اگر جواب کامل نبود، بنویسید تا پیام به پشتیبان برسد.",
+                n)
+            t.status = if (t.kind == "fraud") "open" else "ai"
+            if (t.kind != "fraud") t.pendingSince = null
+        }
+        if (t.kind == "fraud" && t.status == "open" && n - since >= 20) {
+            t.msgs += SupportMessage(nextMsgId++, "admin", "سلام، گزارش شما بررسی شد و شمارهٔ این اعلام‌کننده علامت‌گذاری شد. ممنون از گزارشتان.", n)
+            t.status = "answered"; t.pendingSince = null
+        }
+    }
+
+    private fun FakeTicket.out(sinceId: Long? = null) = SupportTicket(
+        id, kind, status, cargoId, createdAt, msgs.lastOrNull()?.createdAt ?: createdAt,
+        waitingReply = msgs.lastOrNull()?.role == "user",
+        messages = msgs.filter { sinceId == null || it.id > sinceId }.toList(),
+    )
+
+    override suspend fun createTicket(body: NewTicketRequest): SupportTicket {
+        delay(500)
+        val text = body.text.trim()
+        if (text.isEmpty() || text.length > 1000) throw apiError(400, "invalid_text", "متن پیام باید بین ۱ و ۱۰۰۰ حرف باشد.")
+        if (body.kind == "fraud") {
+            val f = cargos.firstOrNull { it.c.id == body.cargoId }
+                ?: throw apiError(404, "cargo_not_found", "این بار دیگر موجود نیست.")
+            if ((body.phoneIndex ?: 1) !in 1..maxOf(1, f.phones.size)) throw apiError(400, "invalid_index", "شمارهٔ انتخاب‌شده نامعتبر است.")
+            // گزارش تکراری همان بار: به همان گفتگو اضافه می‌شود
+            supportTickets.firstOrNull { it.kind == "fraud" && it.cargoId == body.cargoId && it.status != "closed" }?.let { t ->
+                t.msgs += SupportMessage(nextMsgId++, "user", text, now); t.pendingSince = now; t.status = "open"
+                return t.out()
+            }
+        }
+        val t = FakeTicket(17L + supportTickets.size, body.kind, body.cargoId, now, if (body.kind == "fraud") "open" else "ai",
+            mutableListOf(SupportMessage(nextMsgId++, "user", text, now)), now)
+        supportTickets.add(0, t)
+        return t.out()
+    }
+
+    override suspend fun ticket(id: Long, sinceId: Long?): SupportTicket {
+        delay(250)
+        val t = supportTickets.firstOrNull { it.id == id } ?: throw apiError(404, "ticket_not_found", "گفتگو پیدا نشد.")
+        advance(t)
+        return t.out(sinceId)
+    }
+
+    override suspend fun sendSupportMessage(id: Long, body: SupportTextRequest): SupportTicket {
+        delay(400)
+        val t = supportTickets.firstOrNull { it.id == id } ?: throw apiError(404, "ticket_not_found", "گفتگو پیدا نشد.")
+        if (t.status == "closed") throw apiError(409, "ticket_closed", "این گفتگو بسته شده است.")
+        if (body.text.isBlank() || body.text.length > 1000) throw apiError(400, "invalid_text", "متن پیام باید بین ۱ و ۱۰۰۰ حرف باشد.")
+        t.msgs += SupportMessage(nextMsgId++, "user", body.text.trim(), now); t.pendingSince = now
+        return t.out()
+    }
+
+    override suspend fun tickets(): SupportTicketList {
+        delay(300)
+        supportTickets.forEach { advance(it) }
+        val items = supportTickets.map { t ->
+            val last = t.msgs.last()
+            SupportTicketSummary(t.id, t.kind, t.status, t.cargoId, t.createdAt, last.createdAt,
+                waitingReply = last.role == "user",
+                lastReplyId = t.msgs.filter { it.role != "user" }.maxOfOrNull { it.id },
+                lastMessage = SupportLastMessage(last.id, last.role, last.text.take(100)))
+        }
+        return SupportTicketList(items.mapNotNull { it.lastReplyId }.maxOrNull(), items)
     }
 
     override suspend fun referrals(): Referrals {

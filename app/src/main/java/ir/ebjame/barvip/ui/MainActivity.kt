@@ -13,6 +13,7 @@ import ir.ebjame.barvip.ui.theme.BarVipTheme
 sealed interface ExternalEvent {
     data object OpenCargos : ExternalEvent
     data object OpenVehicle : ExternalEvent
+    data object OpenSupport : ExternalEvent
     data class PaymentReturned(val ok: Boolean) : ExternalEvent
 }
 
@@ -57,6 +58,8 @@ class MainActivity : ComponentActivity() {
                 events.value = ExternalEvent.OpenCargos
             intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_VEHICLE ->
                 events.value = ExternalEvent.OpenVehicle
+            intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_SUPPORT ->
+                events.value = ExternalEvent.OpenSupport
         }
         // تا با چرخش صفحه دوباره اجرا نشود
         intent.removeExtra(Notifications.EXTRA_OPEN)

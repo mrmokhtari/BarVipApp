@@ -78,6 +78,8 @@ data class LocationResponse(
     @SerialName("max_cargo_id") val maxCargoId: Long? = null,
     @SerialName("subscription_active") val subscriptionActive: Boolean = true,
     @SerialName("next_report_after") val nextReportAfter: Int? = null,   // ثانیه؛ نیامد → ۶۰
+    /** بزرگ‌ترین id پیام ai یا admin پشتیبانی؛ null یعنی هنوز پاسخی نیامده */
+    @SerialName("support_last_reply_id") val supportLastReplyId: Long? = null,
 )
 
 @Serializable
@@ -182,6 +184,68 @@ data class AnnouncerPhone(
     @SerialName("fraud_reported") val fraudReported: Boolean = false,
     @SerialName("risk_percent") val riskPercent: Int? = null,
     @SerialName("risk_level") val riskLevel: String? = null, // good | unknown | high | severe
+)
+
+// ---- پشتیبانی و گزارش کلاهبرداری (بخش ۸٫۵) ----
+
+/** POST support/tickets. برای fraud: cargo_id اجباری، phone_index از ۱. خود شماره هرگز فرستاده نمی‌شود. */
+@Serializable
+data class NewTicketRequest(
+    val kind: String,                                        // question | fraud
+    val text: String,
+    @SerialName("cargo_id") val cargoId: Long? = null,
+    @SerialName("phone_index") val phoneIndex: Int? = null,
+)
+
+@Serializable
+data class SupportTextRequest(val text: String)
+
+@Serializable
+data class SupportMessage(
+    val id: Long,
+    val role: String,                                        // user | ai | admin
+    val text: String = "",
+    @SerialName("created_at") val createdAt: Long = 0,
+)
+
+/** GET support/tickets/{id} (و پاسخ ساخت گفتگو و ارسال پیام) */
+@Serializable
+data class SupportTicket(
+    val id: Long,
+    val kind: String = "question",
+    val status: String = "ai",                               // ai | open | answered | closed
+    @SerialName("cargo_id") val cargoId: Long? = null,
+    @SerialName("created_at") val createdAt: Long = 0,
+    @SerialName("updated_at") val updatedAt: Long = 0,
+    @SerialName("waiting_reply") val waitingReply: Boolean = false,
+    val messages: List<SupportMessage> = emptyList(),
+)
+
+@Serializable
+data class SupportLastMessage(
+    val id: Long,
+    val role: String,
+    val text: String = "",
+)
+
+@Serializable
+data class SupportTicketSummary(
+    val id: Long,
+    val kind: String = "question",
+    val status: String = "ai",
+    @SerialName("cargo_id") val cargoId: Long? = null,
+    @SerialName("created_at") val createdAt: Long = 0,
+    @SerialName("updated_at") val updatedAt: Long = 0,
+    @SerialName("waiting_reply") val waitingReply: Boolean = false,
+    @SerialName("last_reply_id") val lastReplyId: Long? = null,
+    @SerialName("last_message") val lastMessage: SupportLastMessage? = null,
+)
+
+/** GET support/tickets: حداکثر ۳۰ گفتگو، جدیدترین اول */
+@Serializable
+data class SupportTicketList(
+    @SerialName("last_reply_id") val lastReplyId: Long? = null,
+    val items: List<SupportTicketSummary> = emptyList(),
 )
 
 @Serializable

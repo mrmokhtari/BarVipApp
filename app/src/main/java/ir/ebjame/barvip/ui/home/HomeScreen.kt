@@ -74,6 +74,7 @@ fun HomeScreen(
     onOpenPlans: () -> Unit,
     onOpenReferrals: () -> Unit,
     onChangeVehicle: () -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     val context = LocalContext.current
     val repo = context.repository
@@ -139,6 +140,7 @@ fun HomeScreen(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("شارژ اشتراک") }, onClick = { menu = false; onOpenPlans() })
                     DropdownMenuItem(text = { Text("دعوت دوستان و پورسانت") }, onClick = { menu = false; onOpenReferrals() })
+                    DropdownMenuItem(text = { Text("پشتیبانی") }, onClick = { menu = false; onOpenSupport() })
                     DropdownMenuItem(text = { Text("تغییر نوع وسیله") }, onClick = { menu = false; onChangeVehicle() })
                     DropdownMenuItem(text = { Text("خروج از حساب") }, onClick = {
                         menu = false
@@ -177,6 +179,8 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SubscriptionCard(m, onOpenPlans)
+            // دکمهٔ کوچک «پشتیبانی» در صفحهٔ اصلی
+            OutlinedButton(onClick = onOpenSupport) { Text("💬 پشتیبانی") }
             VehicleRow(m, onChangeVehicle)
             TrackingCard(
                 info = tracking,

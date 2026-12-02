@@ -21,15 +21,18 @@ import ir.ebjame.barvip.util.fa
 object Notifications {
     const val CHANNEL_TRACKING = "tracking"
     const val CHANNEL_NEW_CARGO = "new_cargo"
+    const val CHANNEL_SUPPORT = "support"
     const val ID_TRACKING = 1001
     const val ID_NEW_CARGO = 1002
     const val ID_NEED_VEHICLE = 1003
     const val ID_FORCE_UPDATE = 1004
     const val ID_SESSION_REPLACED = 1005
+    const val ID_SUPPORT_REPLY = 1006
 
     const val EXTRA_OPEN = "open"
     const val OPEN_CARGOS = "cargos"
     const val OPEN_VEHICLE = "vehicle"
+    const val OPEN_SUPPORT = "support"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -49,6 +52,13 @@ object Notifications {
                 context.getString(R.string.channel_new_cargo),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply { description = context.getString(R.string.channel_new_cargo_desc) }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_SUPPORT,
+                context.getString(R.string.channel_support),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = context.getString(R.string.channel_support_desc) }
         )
     }
 
@@ -168,6 +178,26 @@ object Notifications {
             .setContentIntent(openAppIntent(context))
             .build()
         NotificationManagerCompat.from(context).notify(ID_SESSION_REPLACED, n)
+    }
+
+    /** «📩 پاسخ پشتیبانی رسید» در کانال جدای «پشتیبانی»؛ لمسش صفحهٔ پشتیبانی را باز می‌کند. */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showSupportReply(context: Context) {
+        if (!canPost(context)) return
+        val i = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN, OPEN_SUPPORT)
+        }
+        val pi = PendingIntent.getActivity(context, 6, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CHANNEL_SUPPORT)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("📩 پاسخ پشتیبانی رسید")
+            .setContentText("برای دیدن پاسخ بزنید.")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_SUPPORT_REPLY, n)
     }
 
     fun cancelNewCargo(context: Context) =

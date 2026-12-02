@@ -97,6 +97,17 @@ class SessionStore(context: Context) : TokenStore {
         get() = prefs.getLong(K_PAY_AT, 0L)
         set(v) = prefs.edit { putLong(K_PAY_AT, v) }
 
+    /** مبنای اعلان «پاسخ پشتیبانی رسید»؛ null یعنی هنوز چیزی ذخیره نشده (بار اول اعلان نمی‌دهیم). */
+    var supportLastReplyId: Long?
+        get() = prefs.getLong(K_SUPPORT_REPLY, -1L).takeIf { it >= 0 }
+        set(v) = prefs.edit { if (v == null) remove(K_SUPPORT_REPLY) else putLong(K_SUPPORT_REPLY, v) }
+
+    /** آخرین id پیامی که راننده در هر گفتگو دیده (برای نقطهٔ «جدید»). */
+    fun supportSeen(ticketId: Long): Long = prefs.getLong("$K_SUPPORT_SEEN$ticketId", 0L)
+    fun markSupportSeen(ticketId: Long, messageId: Long) {
+        if (messageId > supportSeen(ticketId)) prefs.edit { putLong("$K_SUPPORT_SEEN$ticketId", messageId) }
+    }
+
     fun saveLastLocation(lat: Double, lon: Double) = prefs.edit {
         putString(K_LAT, lat.toString())
         putString(K_LON, lon.toString())
@@ -118,6 +129,8 @@ class SessionStore(context: Context) : TokenStore {
         const val K_PAY_BASE = "pending_payment_baseline"
         const val K_PAY_AT = "pending_payment_at"
         const val K_LOGOUT_REASON = "logout_reason"
+        const val K_SUPPORT_REPLY = "support_last_reply_id"
+        const val K_SUPPORT_SEEN = "support_seen_"
         const val K_LAT = "last_lat"
         const val K_LON = "last_lon"
     }
