@@ -29,6 +29,9 @@ class TokenRefreshTest {
     @Volatile private var serverRefresh = "r1"
     @Volatile private var serverAccess = "a2"
     @Volatile private var refreshStatus = 200
+    /** حساب روی گوشی دیگری وارد شده: سرور به هر درخواستی (و به refresh) 401 session_replaced می‌دهد. */
+    @Volatile private var replaced = false
+    private val replacedBody = """{"error":"session_replaced","message":"حساب شما روی گوشی دیگری وارد شد."}"""
 
     private val meJson = """{"chat_id":1,"platform":"BLE","name":null,"phone":null,"car_topic":null,
         "car_name":null,"subscription_expires_at":0,"subscription_active":false,"tracking_active":false}"""
@@ -39,6 +42,14 @@ class TokenRefreshTest {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 val path = request.path.orEmpty()
                 return when {
+                    path.endsWith("/auth/refresh") && replaced -> {
+                        refreshCalls.incrementAndGet()
+                        MockResponse().setResponseCode(401).setBody(replacedBody)
+                    }
+                    path.endsWith("/location") && replaced -> {
+                        unauthorized.incrementAndGet()
+                        MockResponse().setResponseCode(401).setBody(replacedBody)
+                    }
                     path.endsWith("/auth/refresh") -> {
                         refreshCalls.incrementAndGet()
                         Thread.sleep(300)                       // پنجرهٔ هم‌زمانی را بزرگ می‌کند
@@ -120,6 +131,61 @@ class TokenRefreshTest {
         assertTrue(result.isFailure)
         assertNull("با 401 از refresh باید از حساب خارج شد", store.refreshToken)
         assertNull(store.accessToken)
+    }
+
+    // ---- هر حساب فقط روی یک گوشی ----
+
+    @Test fun sessionReplaced_makesNoRefresh_andClearsTokens() {
+        replaced = true
+        val store = InMemoryTokenStore(access = "a-valid", refresh = "r1")
+        val e = runBlocking {
+            runCatching {
+                api(store).reportLocation(LocationReport(35.7, 51.4, null, 1798000000, null, start = false))
+            }.exceptionOrNull()!!
+        }
+        val err = e.toAppError()
+
+        assertEquals("session_replaced نباید هیچ auth/refresh بسازد", 0, refreshCalls.get())
+        assertTrue(err.sessionReplaced)
+        assertEquals("حساب شما روی گوشی دیگری وارد شد.", err.message)
+        assertNull(store.accessToken)
+        assertNull(store.refreshToken)
+        assertEquals("حساب شما روی گوشی دیگری وارد شد.", store.lastClearReason)
+    }
+
+    @Test fun sessionReplaced_tenConcurrentRequests_stillNoRefresh() {
+        replaced = true
+        val store = InMemoryTokenStore(access = "a-valid", refresh = "r1")
+        val api = api(store)
+        runBlocking {
+            (1..10).map {
+                async(Dispatchers.IO) {
+                    runCatching { api.reportLocation(LocationReport(35.7, 51.4, null, 1798000000, null, false)) }
+                }
+            }.awaitAll()
+        }
+        assertEquals(0, refreshCalls.get())
+        assertNull(store.refreshToken)
+    }
+
+    @Test fun sessionReplacedFromRefresh_clearsTokensWithMessage() {
+        // اپ تازه باز شده (access در حافظه نیست) و خود auth/refresh جواب session_replaced می‌دهد
+        replaced = true
+        val store = InMemoryTokenStore(access = null, refresh = "r1")
+        runBlocking { runCatching { api(store).me() } }
+
+        assertEquals("فقط همان یک refresh، بدون تکرار", 1, refreshCalls.get())
+        assertNull(store.refreshToken)
+        assertEquals("حساب شما روی گوشی دیگری وارد شد.", store.lastClearReason)
+    }
+
+    @Test fun plainUnauthorized_makesExactlyOneRefresh() {
+        val store = InMemoryTokenStore(access = "expired", refresh = "r1")
+        val r = runBlocking { runCatching { api(store).me() } }
+
+        assertTrue(r.isSuccess)
+        assertEquals("401 unauthorized دقیقاً یک refresh", 1, refreshCalls.get())
+        assertNull("خروج اجباری نیست", store.lastClearReason)
     }
 
     @Test fun serviceOff_404WithoutBody_mapsToUnavailable() {

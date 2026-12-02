@@ -1,6 +1,7 @@
 package ir.ebjame.barvip
 
 import android.app.Application
+import ir.ebjame.barvip.data.DeviceId
 import ir.ebjame.barvip.data.FakeApiService
 import ir.ebjame.barvip.data.Network
 import ir.ebjame.barvip.data.Repository
@@ -25,7 +26,7 @@ class BarVipApp : Application() {
         super.onCreate()
         val session = SessionStore(this)
         val api = if (BuildConfig.DEMO_MODE) FakeApiService() else Network.create(session)
-        repository = Repository(api, session)
+        repository = Repository(api, session) { DeviceId.get(this) }
         updates = UpdateChecker(this)
         Notifications.createChannels(this)
     }

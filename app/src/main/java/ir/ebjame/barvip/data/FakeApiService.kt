@@ -113,10 +113,32 @@ class FakeApiService : ApiService {
                 f.c.copy(
                     distanceKm = distanceKm(lat, lon, f.lat, f.lon),
                     phone = if (active) f.c.phone else null,
+                    phones = if (active) f.c.phone?.split(",").orEmpty() else emptyList(),
                 )
             }
         return CargoListResponse(items, items.size, active, items.maxOfOrNull { it.id })
     }
+
+    override suspend fun announcer(cargoId: Long): Announcer {
+        delay(700)
+        val c = cargos.firstOrNull { it.c.id == cargoId }?.c
+            ?: throw apiError(404, "cargo_not_found", "این بار دیگر موجود نیست.")
+        if (c.verified) return Announcer(cargoId, true, emptyList())
+        val active = me.subscriptionExpiresAt > now
+        val levels = listOf("good" to 12, "unknown" to 35, "high" to 60, "severe" to 88)
+        return Announcer(cargoId, false, c.phone.orEmpty().split(",").mapIndexed { i, ph ->
+            val (level, pct) = levels[((cargoId + i) % levels.size).toInt()]
+            AnnouncerPhone(
+                phone = if (active) ph else null,
+                cargoCount = 3 + ((cargoId + i) % 40).toInt(),
+                firstDate = "1405/08/24", lastDate = "1405/09/11", activeDays = 17,
+                fraudReported = level == "severe", riskPercent = pct, riskLevel = level,
+            )
+        })
+    }
+
+    private fun fakePhones(): List<String> =
+        List(if (Random.nextInt(4) == 0) 2 else 1) { "0912" + Random.nextInt(1000000, 9999999) }
 
     override suspend fun stopTracking(): TrackingStatus {
         delay(200); stopped = true; me = me.copy(trackingActive = false); return TrackingStatus(false)
@@ -194,7 +216,7 @@ class FakeApiService : ApiService {
                 carName = me.carName,
                 weight = "${Random.nextInt(1, 25)} تن",
                 fare = "${Random.nextInt(4, 60)} میلیون تومان",
-                phone = "0912" + Random.nextInt(1000000, 9999999),
+                phone = fakePhones().joinToString(","),
                 description = "بار $good، بارگیری ${listOf("امروز", "فردا صبح", "فوری").random()}",
                 verified = Random.nextBoolean(),
                 createdAt = now - ageSec,

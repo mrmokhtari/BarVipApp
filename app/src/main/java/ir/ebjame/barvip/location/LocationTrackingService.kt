@@ -20,6 +20,7 @@ import ir.ebjame.barvip.BarVipApp
 import ir.ebjame.barvip.data.TrackingState
 import ir.ebjame.barvip.data.toAppError
 import ir.ebjame.barvip.notify.Notifications
+import ir.ebjame.barvip.ui.AppVisibility
 import ir.ebjame.barvip.repository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -184,7 +185,16 @@ class LocationTrackingService : LifecycleService() {
                             stopByServer(err.message)
                             return
                         }
-                        err.httpStatus == 401 && !session.loggedIn.value -> { stopSelfCleanly(); return }
+                        err.sessionReplaced || (err.httpStatus == 401 && !session.loggedIn.value) -> {
+                            // حساب روی گوشی دیگری وارد شده (یا نشست تمام شده): بدون تلاش دوباره بسته شود.
+                            // اگر UI باز نیست، راننده با یک اعلان معمولی باخبر می‌شود.
+                            if (err.sessionReplaced && !AppVisibility.foreground) {
+                                Notifications.showSessionReplaced(this, err.message)
+                            }
+                            repository.session.trackingWanted = false
+                            TrackingState.reset()
+                            stopSelfCleanly(); return
+                        }
                         err.code == "rate_limited" -> waitMs = intervalMs          // ۴۲۹: همان next_report_after
                         err.serviceUnavailable || (err.httpStatus ?: 0) >= 500 -> {
                             failures++

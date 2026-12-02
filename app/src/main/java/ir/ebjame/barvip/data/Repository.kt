@@ -53,6 +53,8 @@ sealed interface PaymentCheck {
 class Repository(
     private val api: ApiService,
     val session: SessionStore,
+    /** Settings.Secure.ANDROID_ID (DeviceId.get)؛ null یعنی گوشی قابل شناسایی نیست. */
+    private val deviceId: () -> String?,
 ) {
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me.asStateFlow()
@@ -61,7 +63,10 @@ class Repository(
     suspend fun requestOtp(phone: String) = apiCall { api.requestOtp(OtpRequest(phone)) }
 
     suspend fun verifyOtp(phone: String, code: String) = apiCall {
-        val t = api.verifyOtp(VerifyRequest(phone, code, "${Build.MANUFACTURER} ${Build.MODEL}"))
+        val id = deviceId() ?: throw IllegalStateException(
+            "این گوشی قابل شناسایی نیست؛ برای ورود با پشتیبانی تماس بگیرید."
+        )
+        val t = api.verifyOtp(VerifyRequest(phone, code, "${Build.MANUFACTURER} ${Build.MODEL}", id))
         session.saveTokens(t.accessToken, t.refreshToken)   // قبل از هر کار دیگری
         t.user?.let { _me.value = it }
         t
@@ -86,10 +91,16 @@ class Repository(
         ).also { r -> r.maxCargoId?.let { session.lastMaxCargoId = it } }
     }
 
-    /** بدون lat/lon سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند. */
-    suspend fun cargos(lat: Double?, lon: Double?) = apiCall {
-        api.cargos(lat, lon, BuildConfig.SEARCH_RADIUS_KM)
+    /**
+     * فهرست بار فقط اطراف موقعیت خود حساب: مختصات فرستاده نمی‌شود و سرور آخرین موقعیت
+     * گزارش‌شدهٔ حساب (اپ یا ربات) را استفاده می‌کند؛ پس location_mismatch پیش نمی‌آید.
+     */
+    suspend fun cargos() = apiCall {
+        api.cargos(null, null, BuildConfig.SEARCH_RADIUS_KM)
     }
+
+    /** سابقهٔ اعلام‌کننده؛ فقط هنگام باز کردن یک بار نامشخص. */
+    suspend fun announcer(cargoId: Long) = apiCall { api.announcer(cargoId) }
 
     suspend fun stopTracking() = apiCall { api.stopTracking() }
 

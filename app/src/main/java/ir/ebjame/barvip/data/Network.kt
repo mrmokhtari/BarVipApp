@@ -77,6 +77,11 @@ class TokenRefresher(private val store: TokenStore, private val api: AuthRefresh
      * یک access token معتبر برمی‌گرداند یا null.
      * failedAccess همان توکنی است که 401 گرفته (یا null وقتی اصلاً توکنی در حافظه نبود).
      */
+    /** حساب روی گوشی دیگری وارد شده: refresh نزن، هر دو توکن را پاک کن. */
+    fun sessionReplaced(message: String?) = synchronized(lock) {
+        store.clear(message ?: MSG_SESSION_REPLACED)
+    }
+
     fun freshAccessToken(failedAccess: String?): String? = synchronized(lock) {
         val current = store.accessToken
         if (current != null && current != failedAccess) return current
@@ -89,8 +94,13 @@ class TokenRefresher(private val store: TokenStore, private val api: AuthRefresh
                     store.saveTokens(body.accessToken, body.refreshToken)
                     body.accessToken
                 }
-                // فقط 401 یعنی خروج از حساب؛ 404، 503، 5xx یعنی توکن‌ها بمانند و بعداً دوباره تلاش شود
-                r.code() == 401 -> { store.clear(); null }
+                // فقط 401 یعنی خروج از حساب؛ 404، 503، 5xx یعنی توکن‌ها بمانند و بعداً دوباره تلاش شود.
+                // session_replaced (ورود روی گوشی دیگر) پیام سرور را برای نمایش نگه می‌دارد.
+                r.code() == 401 -> {
+                    val err = parseApiError(r.errorBody()?.string())
+                    store.clear(if (err?.error == SESSION_REPLACED) err.message ?: MSG_SESSION_REPLACED else null)
+                    null
+                }
                 else -> null
             }
         } catch (e: IOException) {
@@ -119,6 +129,12 @@ private class TokenAuthenticator(private val refresher: TokenRefresher) : Authen
 
     override fun authenticate(route: Route?, response: Response): Request? {
         if (isAuthPath(response.request)) return null
+        // 401 session_replaced با 401 معمولی فرق دارد: refresh نمی‌زنیم (refresh هم همین را می‌دهد)
+        val err = parseApiError(runCatching { response.peekBody(8 * 1024).string() }.getOrNull())
+        if (err?.error == SESSION_REPLACED) {
+            refresher.sessionReplaced(err.message)
+            return null
+        }
         if (responseCount(response) >= 2) return null       // باز هم 401 → صفحهٔ ورود
         val sent = response.request.header("Authorization")?.removePrefix("Bearer ")
         val fresh = refresher.freshAccessToken(sent) ?: return null
@@ -138,7 +154,17 @@ private class TokenAuthenticator(private val refresher: TokenRefresher) : Authen
 data class AppError(val code: String?, val httpStatus: Int?, val message: String) {
     /** سرویس خاموش یا در دسترس نیست (404/503 بدون بدنه، 502 پروکسی، خطای شبکه). */
     val serviceUnavailable: Boolean get() = code == SERVICE_UNAVAILABLE
+    /** همین حساب روی گوشی دیگری وارد شده است. */
+    val sessionReplaced: Boolean get() = code == SESSION_REPLACED
 }
+
+const val SESSION_REPLACED = "session_replaced"
+const val MSG_SESSION_REPLACED = "حساب شما روی گوشی دیگری وارد شده است. برای ادامه دوباره وارد شوید."
+
+/** بدنهٔ خطای قراردادی {"error","message"}؛ اگر نبود null. */
+fun parseApiError(raw: String?): ApiError? = raw?.takeIf { it.isNotBlank() }?.let {
+    runCatching { AppJson.decodeFromString(ApiError.serializer(), it) }.getOrNull()
+}?.takeIf { it.error.isNotBlank() }
 
 const val SERVICE_UNAVAILABLE = "service_unavailable"
 const val MSG_UNAVAILABLE = "سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره امتحان کنید."
@@ -146,13 +172,10 @@ const val MSG_UNAVAILABLE = "سرویس موقتاً در دسترس نیست؛ 
 /** بدنهٔ خطا فقط یک بار قابل خواندن است، پس همهٔ تبدیل‌ها فقط از اینجا انجام می‌شود. */
 fun Throwable.toAppError(): AppError = when (this) {
     is HttpException -> {
-        val raw = runCatching { response()?.errorBody()?.string() }.getOrNull().orEmpty()
-        val parsed = raw.takeIf { it.isNotBlank() }?.let {
-            runCatching { AppJson.decodeFromString(ApiError.serializer(), it) }.getOrNull()
-        }
+        val parsed = parseApiError(runCatching { response()?.errorBody()?.string() }.getOrNull())
         val status = code()
         when {
-            parsed != null && parsed.error.isNotBlank() ->
+            parsed != null ->
                 AppError(parsed.error, status, parsed.message ?: fallbackMessage(status))
             // بدون بدنهٔ قراردادی: 404 و 503 یعنی سرویس خاموش است؛ 502 یعنی پروکسی به سرور نرسید
             status == 404 || status == 503 || status == 502 ->

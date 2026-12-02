@@ -14,8 +14,11 @@ interface TokenStore {
     /** توکن‌های جدید را ذخیره می‌کند و فقط بعد از نوشته شدن روی دیسک برمی‌گردد. */
     fun saveTokens(access: String, refresh: String)
 
-    /** خروج از حساب: هر دو توکن پاک می‌شوند. */
-    fun clear()
+    /**
+     * خروج از حساب: هر دو توکن پاک می‌شوند.
+     * reason پیامی است که باید به کاربر نشان داده شود (مثلاً message سرور برای session_replaced).
+     */
+    fun clear(reason: String? = null)
 }
 
 /** پیاده‌سازی ساده برای تست‌های واحد. */
@@ -29,7 +32,10 @@ class InMemoryTokenStore(access: String? = null, refresh: String? = null) : Toke
         accessToken = access; refreshToken = refresh
     }
 
-    override fun clear() {
-        accessToken = null; refreshToken = null
+    @Volatile var lastClearReason: String? = null
+        private set
+
+    override fun clear(reason: String?) {
+        accessToken = null; refreshToken = null; lastClearReason = reason
     }
 }

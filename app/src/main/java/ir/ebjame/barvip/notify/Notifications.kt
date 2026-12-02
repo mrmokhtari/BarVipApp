@@ -25,6 +25,7 @@ object Notifications {
     const val ID_NEW_CARGO = 1002
     const val ID_NEED_VEHICLE = 1003
     const val ID_FORCE_UPDATE = 1004
+    const val ID_SESSION_REPLACED = 1005
 
     const val EXTRA_OPEN = "open"
     const val OPEN_CARGOS = "cargos"
@@ -150,6 +151,23 @@ object Notifications {
             .setContentIntent(openAppIntent(context))
             .build()
         NotificationManagerCompat.from(context).notify(ID_FORCE_UPDATE, n)
+    }
+
+    /** session_replaced در پس‌زمینه: پیام سرور در یک اعلان معمولی؛ لمسش اپ (صفحهٔ ورود) را باز می‌کند. */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showSessionReplaced(context: Context, message: String) {
+        NotificationManagerCompat.from(context).cancel(ID_TRACKING)
+        if (!canPost(context)) return
+        val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("از حساب خارج شدید")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context))
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_SESSION_REPLACED, n)
     }
 
     fun cancelNewCargo(context: Context) =

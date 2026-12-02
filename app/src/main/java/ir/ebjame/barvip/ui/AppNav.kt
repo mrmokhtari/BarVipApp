@@ -152,13 +152,28 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
     val loggedIn by repo.session.loggedIn.collectAsStateWithLifecycle()
     val event by events.collectAsStateWithLifecycle()
 
-    // اگر نشست تمام شد (refresh ناموفق یا خروج) به صفحهٔ ورود برگرد
+    // اگر نشست تمام شد (refresh ناموفق، خروج یا ورود روی گوشی دیگر) به صفحهٔ ورود برگرد
     LaunchedEffect(loggedIn) {
+        if (!loggedIn) {
+            // سرویس پس‌زمینه و اعلان دائمی بسته شوند (به سرور خبر داده نمی‌شود؛ نشستی نمانده)
+            LocationTrackingService.stop(context, notifyServer = false)
+            androidx.core.app.NotificationManagerCompat.from(context).cancel(Notifications.ID_TRACKING)
+        }
         val current = nav.currentDestination ?: return@LaunchedEffect
         if (!loggedIn && current.route != Routes.LOGIN) {
-            LocationTrackingService.stop(context, notifyServer = false)
             nav.navigate(Routes.LOGIN) { popUpTo(nav.graph.id) { inclusive = true } }
         }
+    }
+
+    // پیام خروج اجباری (session_replaced): message سرور در یک دیالوگ
+    val logoutReason by repo.session.logoutReason.collectAsStateWithLifecycle()
+    logoutReason?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { repo.session.consumeLogoutReason() },
+            title = { Text("از حساب خارج شدید") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { repo.session.consumeLogoutReason() }) { Text("باشه") } },
+        )
     }
 
     // ---- بررسی پرداخت: deep link مدرک نیست؛ GET me و مقایسهٔ subscription_expires_at ----

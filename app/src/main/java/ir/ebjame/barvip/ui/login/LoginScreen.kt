@@ -69,7 +69,7 @@ data class LoginUi(
     val botHelp: BotHelp? = null,
 ) {
     enum class Step { Phone, Code }
-    enum class BotHelp { NotRegistered, Blocked }
+    enum class BotHelp { NotRegistered, Blocked, DeviceLimit }
 }
 
 class LoginViewModel(private val repo: Repository) : ViewModel() {
@@ -131,7 +131,12 @@ class LoginViewModel(private val repo: Repository) : ViewModel() {
                     ui.update { it.copy(loading = false) }
                     onDone()
                 }
-                .onFailure { e -> ui.update { it.copy(loading = false, error = e.toAppError().message) } }
+                .onFailure { e ->
+                    val err = e.toAppError()
+                    // 403 device_limit: پیام سرور + «تماس با پشتیبانی»؛ invalid_device و بقیه: فقط پیام
+                    val help = if (err.code == "device_limit") LoginUi.BotHelp.DeviceLimit else null
+                    ui.update { it.copy(loading = false, error = err.message, botHelp = help) }
+                }
         }
     }
 }
@@ -216,7 +221,15 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
 
             s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
 
-            s.botHelp?.let { help ->
+            if (s.botHelp == LoginUi.BotHelp.DeviceLimit) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("سقف تعویض گوشی", fontWeight = FontWeight.Bold)
+                        Text("هر حساب فقط روی یک گوشی کار می‌کند و در ۳۰ روز حداکثر ۳ گوشی متفاوت مجاز است.")
+                        Button(onClick = { context.openUrl(BuildConfig.BOT_URL_BALE) }) { Text("تماس با پشتیبانی") }
+                    }
+                }
+            } else s.botHelp?.let { help ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(

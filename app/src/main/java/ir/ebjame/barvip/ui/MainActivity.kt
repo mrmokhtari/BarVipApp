@@ -16,6 +16,11 @@ sealed interface ExternalEvent {
     data class PaymentReturned(val ok: Boolean) : ExternalEvent
 }
 
+/** آیا UI اپ الان روی صفحه است؟ (سرویس پس‌زمینه برای تصمیم بین دیالوگ و اعلان) */
+object AppVisibility {
+    @Volatile var foreground: Boolean = false
+}
+
 class MainActivity : ComponentActivity() {
 
     private val events = MutableStateFlow<ExternalEvent?>(null)
@@ -31,6 +36,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() { super.onStart(); AppVisibility.foreground = true }
+    override fun onStop() { AppVisibility.foreground = false; super.onStop() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

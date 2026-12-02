@@ -22,6 +22,8 @@ data class VerifyRequest(
     val phone: String,
     val code: String,
     @SerialName("device_name") val deviceName: String? = null,
+    /** اجباری: Settings.Secure.ANDROID_ID (هر حساب فقط روی یک گوشی). */
+    @SerialName("device_id") val deviceId: String,
 )
 
 @Serializable
@@ -93,8 +95,10 @@ data class Cargo(
     @SerialName("car_name") val carName: String? = null,
     val weight: String? = null,
     val fare: String? = null,
-    val phone: String? = null,                              // اشتراک تمام‌شده → null
+    val phone: String? = null,                              // فقط متن خام نمایشی؛ برای تماس نه
     val description: String? = null,
+    /** شماره‌های جدا و قابل شماره‌گیری؛ هر کدام یک دکمهٔ تماس. اشتراک تمام‌شده → خالی */
+    val phones: List<String> = emptyList(),
 )
 
 @Serializable
@@ -146,6 +150,26 @@ data class ReferralItem(
     val name: String? = null,
     val charge: Long = 0,
     val profit: Long = 0,
+)
+
+/** GET cargos/{id}/announcer: سابقهٔ اعلام‌کنندهٔ بار نامشخص */
+@Serializable
+data class Announcer(
+    @SerialName("cargo_id") val cargoId: Long,
+    val verified: Boolean = false,
+    val phones: List<AnnouncerPhone> = emptyList(),
+)
+
+@Serializable
+data class AnnouncerPhone(
+    val phone: String? = null,                               // اشتراک تمام‌شده → null
+    @SerialName("cargo_count") val cargoCount: Int = 0,
+    @SerialName("first_date") val firstDate: String? = null,  // شمسی، رشته
+    @SerialName("last_date") val lastDate: String? = null,
+    @SerialName("active_days") val activeDays: Int? = null,
+    @SerialName("fraud_reported") val fraudReported: Boolean = false,
+    @SerialName("risk_percent") val riskPercent: Int? = null,
+    @SerialName("risk_level") val riskLevel: String? = null, // good | unknown | high | severe
 )
 
 @Serializable

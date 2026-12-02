@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
@@ -41,6 +42,10 @@ interface ApiService {
 
     @POST("cargos/stop")
     suspend fun stopTracking(): TrackingStatus
+
+    /** فقط وقتی راننده یک بار نامشخص را باز می‌کند (سقف ۱۲۰ در ساعت). */
+    @GET("cargos/{id}/announcer")
+    suspend fun announcer(@Path("id") cargoId: Long): Announcer
 
     // ---- اشتراک و دعوت ----
     @GET("plans")

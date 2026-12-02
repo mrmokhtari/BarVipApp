@@ -69,8 +69,9 @@ class ApiR8Test {
 
     @Test fun authVerify() = runBlocking<Unit> {
         server.enqueue(ok("""{"access_token":"A","refresh_token":"R","expires_in":900,"user":$meJson}"""))
-        val r = api.verifyOtp(VerifyRequest("09121234567", "123456", "Samsung A52"))
+        val r = api.verifyOtp(VerifyRequest("09121234567", "123456", "Samsung A52", "a1b2c3d4e5f60718"))
         val body = take().json()
+        assertEquals("device_id اجباری است", "a1b2c3d4e5f60718", body.getString("device_id"))
         assertEquals("123456", body.getString("code"))
         assertEquals("Samsung A52", body.getString("device_name"))
         assertEquals("A", r.accessToken); assertEquals("R", r.refreshToken); assertEquals(900, r.expiresIn)
@@ -144,19 +145,54 @@ class ApiR8Test {
     @Test fun cargos_withAndWithoutCoords() = runBlocking<Unit> {
         val json = """{"total":2,"subscription_active":false,"max_cargo_id":1682937,"items":[
             {"id":1682937,"from_place":"تهران","to_place":"قم","from_lat":35.68,"from_lon":51.38,"distance_km":4.7,
-             "car_name":"نیسان","weight":"2.5","fare":"توافقی","phone":null,"description":"تماس ***","verified":true,"created_at":1798000000},
+             "car_name":"نیسان","weight":"2.5","fare":"توافقی","phone":"09121234567,09351234567","phones":["09121234567","+989351234567"],
+             "description":"تماس ***","verified":true,"created_at":1798000000},
             {"id":1682930,"from_place":null,"to_place":null,"from_lat":35.7,"from_lon":51.4,"distance_km":9.1,
-             "car_name":null,"weight":null,"fare":null,"phone":null,"description":null,"verified":false,"created_at":1797990000}]}"""
+             "car_name":null,"weight":null,"fare":null,"phone":null,"phones":[],"description":null,"verified":false,"created_at":1797990000}]}"""
         server.enqueue(ok(json))
         val r = api.cargos(35.68, 51.38, 100)
         assertEquals("/app-api/v1/cargos?lat=35.68&lon=51.38&radius=100", take().path)
         assertEquals(2, r.total); assertFalse(r.subscriptionActive)
-        assertEquals("توافقی", r.items[0].fare); assertNull(r.items[0].phone); assertTrue(r.items[0].verified)
+        assertEquals("توافقی", r.items[0].fare); assertTrue(r.items[0].verified)
+        assertEquals(listOf("09121234567", "+989351234567"), r.items[0].phones)
+        assertTrue(r.items[1].phones.isEmpty())
         assertNull(r.items[1].fromPlace); assertEquals(9.1, r.items[1].distanceKm, 1e-9)
 
         server.enqueue(ok(json))
         api.cargos(null, null, 100)
         assertEquals("/app-api/v1/cargos?radius=100", take().path)
+    }
+
+    @Test fun announcer() = runBlocking<Unit> {
+        server.enqueue(ok("""{"cargo_id":1684907,"verified":false,"phones":[
+            {"phone":"09981912626","cargo_count":29,"first_date":"1405/08/24","last_date":"1405/09/11",
+             "active_days":17,"fraud_reported":false,"risk_percent":60,"risk_level":"high"},
+            {"phone":null,"cargo_count":3,"first_date":"1405/09/10","last_date":"1405/09/11",
+             "active_days":2,"fraud_reported":true,"risk_percent":90,"risk_level":"severe"}]}"""))
+        val a = api.announcer(1684907)
+        val req = take()
+        assertEquals("GET", req.method); assertEquals("/app-api/v1/cargos/1684907/announcer", req.path)
+        assertEquals(2, a.phones.size)
+        assertEquals(29, a.phones[0].cargoCount); assertEquals("1405/08/24", a.phones[0].firstDate)
+        assertEquals("high", a.phones[0].riskLevel); assertEquals(60, a.phones[0].riskPercent)
+        assertNull(a.phones[1].phone); assertTrue(a.phones[1].fraudReported)
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"cargo_not_found","message":"بار پیدا نشد"}"""))
+        val e = runCatching { api.announcer(1) }.exceptionOrNull()!!.toAppError()
+        assertEquals("cargo_not_found", e.code)
+    }
+
+    /** سناریوی «ورود روی گوشی دوم ← گوشی اول بیرون می‌رود» روی کد R8: گزارش پس‌زمینهٔ گوشی اول. */
+    @Test fun sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(401)
+            .setBody("""{"error":"session_replaced","message":"حساب شما روی گوشی دیگری وارد شد."}"""))
+        val e = runCatching { api.reportLocation(LocationReport(35.7, 51.4, null, 1798000000, 1, start = false)) }
+            .exceptionOrNull()!!.toAppError()
+        assertTrue(e.sessionReplaced)
+        assertEquals("حساب شما روی گوشی دیگری وارد شد.", e.message)
+        assertEquals("فقط همان یک درخواست؛ هیچ auth/refresh", 1, server.requestCount)
+        assertNull(store.accessToken); assertNull(store.refreshToken)
+        assertEquals("حساب شما روی گوشی دیگری وارد شد.", store.lastClearReason)
     }
 
     @Test fun stop() = runBlocking<Unit> {
@@ -224,5 +260,6 @@ class TestTokenStore(access: String?, refresh: String?) : TokenStore {
     @Volatile override var refreshToken: String? = refresh
         private set
     override fun saveTokens(access: String, refresh: String) { accessToken = access; refreshToken = refresh }
-    override fun clear() { accessToken = null; refreshToken = null }
+    @Volatile var lastClearReason: String? = null
+    override fun clear(reason: String?) { accessToken = null; refreshToken = null; lastClearReason = reason }
 }

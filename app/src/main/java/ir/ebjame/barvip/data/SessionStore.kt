@@ -23,6 +23,16 @@ class SessionStore(context: Context) : TokenStore {
     private val _loggedIn = MutableStateFlow(refresh != null)
     val loggedIn: StateFlow<Boolean> = _loggedIn.asStateFlow()
 
+    /** پیام خروج اجباری (مثلاً «حساب روی گوشی دیگری وارد شد») تا UI نشانش دهد. */
+    private val _logoutReason = MutableStateFlow(prefs.getString(K_LOGOUT_REASON, null))
+    val logoutReason: StateFlow<String?> = _logoutReason.asStateFlow()
+
+    /** UI پیام را نشان داد. */
+    fun consumeLogoutReason() {
+        prefs.edit { remove(K_LOGOUT_REASON) }
+        _logoutReason.value = null
+    }
+
     override val accessToken: String? get() = access
     override val refreshToken: String? get() = refresh
 
@@ -34,10 +44,15 @@ class SessionStore(context: Context) : TokenStore {
         _loggedIn.value = true
     }
 
-    override fun clear() = synchronized(lock) {
-        prefs.edit(commit = true) { clear() }
+    override fun clear(reason: String?) = synchronized(lock) {
+        prefs.edit(commit = true) {
+            clear()
+            // پیام تا دیده شدن روی دیسک می‌ماند (اگر اپ آن لحظه بسته بود، دفعهٔ بعد نشان داده شود)
+            if (reason != null) putString(K_LOGOUT_REASON, reason)
+        }
         access = null
         refresh = null
+        if (reason != null) _logoutReason.value = reason
         _loggedIn.value = false
     }
 
@@ -102,6 +117,7 @@ class SessionStore(context: Context) : TokenStore {
         const val K_NOTIFIED = "last_notified_cargo"
         const val K_PAY_BASE = "pending_payment_baseline"
         const val K_PAY_AT = "pending_payment_at"
+        const val K_LOGOUT_REASON = "logout_reason"
         const val K_LAT = "last_lat"
         const val K_LON = "last_lon"
     }

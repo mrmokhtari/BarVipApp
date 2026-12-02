@@ -1,11 +1,23 @@
 package ir.ebjame.barvip.ui.cargo
 
 import androidx.compose.foundation.layout.Arrangement
+import ir.ebjame.barvip.location.Permissions
+import ir.ebjame.barvip.location.LocationTrackingService
+import ir.ebjame.barvip.data.Announcer
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import android.widget.Toast
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
@@ -24,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,13 +88,27 @@ data class CargoUi(
     val subscriptionActive: Boolean = true,
     val error: String? = null,
     val noLocation: Boolean = false,
+    /** 409 location_mismatch: message سرور؛ با دکمهٔ «شروع دریافت بار» */
+    val mismatch: String? = null,
+    /** bottom sheet سابقهٔ اعلام‌کننده برای بار نامشخص */
+    val sheet: AnnouncerSheet? = null,
+)
+
+data class AnnouncerSheet(
+    val cargo: Cargo,
+    val loading: Boolean = true,
+    val data: Announcer? = null,
+    val error: String? = null,
 )
 
 class CargoViewModel(private val repo: Repository) : ViewModel() {
     val ui = MutableStateFlow(CargoUi())
     private var lastLoadAt = 0L
     private var blockedUntil = 0L        // بعد از 429 تا ۳۰ ثانیه دوباره نمی‌پرسد
+    private var announcerBlockedUntil = 0L
     private var shownMaxId: Long? = null
+    private var waitingForStartReport = false
+    private val announcerCache = mutableMapOf<Long, Announcer>()
 
     init { load(first = true) }
 
@@ -94,26 +119,31 @@ class CargoViewModel(private val repo: Repository) : ViewModel() {
         load()
     }
 
+    /** بعد از «شروع دریافت بار» (location_mismatch/no_location)، با اولین گزارش موفق فهرست دوباره گرفته شود. */
+    fun startRequested() { waitingForStartReport = true; ui.update { it.copy(mismatch = null, error = null, loading = true) } }
+    fun onReported() {
+        if (!waitingForStartReport) return
+        waitingForStartReport = false
+        load(first = true)
+    }
+
     fun load(first: Boolean = false) {
         val now = System.currentTimeMillis()
         if (now < blockedUntil) {
-            ui.update { it.copy(refreshing = false, error = "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.") }
+            ui.update { it.copy(refreshing = false, loading = false, error = "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.") }
             return
         }
-        // مختصات اختیاری است؛ بدون آن سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند
-        val t = TrackingState.state.value
-        val loc = if (t.lat != null && t.lon != null) t.lat to t.lon else repo.session.lastLocation()
         lastLoadAt = now
-
         ui.update { if (first) it.copy(loading = true, error = null) else it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
-            repo.cargos(loc?.first, loc?.second)
+            // بدون مختصات: سرور اطراف آخرین موقعیت گزارش‌شدهٔ خود حساب را می‌دهد
+            repo.cargos()
                 .onSuccess { r ->
                     shownMaxId = r.maxCargoId
                     TrackingState.update { it.copy(newCount = 0, nearbyCount = r.total) }
                     ui.update {
                         it.copy(
-                            loading = false, refreshing = false, noLocation = false, error = null,
+                            loading = false, refreshing = false, noLocation = false, mismatch = null, error = null,
                             items = r.items, total = r.total, subscriptionActive = r.subscriptionActive,
                         )
                     }
@@ -124,13 +154,43 @@ class CargoViewModel(private val repo: Repository) : ViewModel() {
                     ui.update {
                         it.copy(
                             loading = false, refreshing = false,
-                            noLocation = err.code == "no_location",   // اول باید POST location فرستاده شود
+                            noLocation = err.code == "no_location",            // اول باید POST location فرستاده شود
+                            mismatch = if (err.code == "location_mismatch") err.message else null,
                             error = err.message,
                         )
                     }
                 }
         }
     }
+
+    /** فقط برای بار نامشخص و فقط وقتی راننده آن را باز می‌کند. */
+    fun openAnnouncer(c: Cargo) {
+        if (c.verified) return
+        announcerCache[c.id]?.let { cached ->
+            ui.update { it.copy(sheet = AnnouncerSheet(c, loading = false, data = cached)) }
+            return
+        }
+        if (System.currentTimeMillis() < announcerBlockedUntil) {
+            ui.update { it.copy(sheet = AnnouncerSheet(c, loading = false, error = "درخواست‌ها زیاد بود؛ کمی بعد دوباره امتحان کنید.")) }
+            return
+        }
+        ui.update { it.copy(sheet = AnnouncerSheet(c)) }
+        viewModelScope.launch {
+            repo.announcer(c.id)
+                .onSuccess { a ->
+                    announcerCache[c.id] = a
+                    ui.update { st -> st.sheet?.takeIf { it.cargo.id == c.id }?.let { st.copy(sheet = it.copy(loading = false, data = a)) } ?: st }
+                }
+                .onFailure { e ->
+                    val err = e.toAppError()
+                    if (err.code == "rate_limited") announcerBlockedUntil = System.currentTimeMillis() + 30_000
+                    val msg = if (err.code == "cargo_not_found") "این بار دیگر موجود نیست." else err.message
+                    ui.update { st -> st.sheet?.takeIf { it.cargo.id == c.id }?.let { st.copy(sheet = it.copy(loading = false, error = msg)) } ?: st }
+                }
+        }
+    }
+
+    fun closeAnnouncer() = ui.update { it.copy(sheet = null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,6 +203,17 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     val tracking by TrackingState.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { Notifications.cancelNewCargo(context) }
     LaunchedEffect(tracking.maxCargoId) { vm.onTrackingUpdate(tracking.maxCargoId, tracking.newCount) }
+    LaunchedEffect(tracking.lastSyncAt) { if (tracking.lastSyncAt != null) vm.onReported() }
+
+    /** «شروع دریافت بار»: همان POST location با start=true؛ بعد از اولین پاسخ فهرست دوباره گرفته می‌شود. */
+    fun startTracking() {
+        if (!Permissions.hasLocation(context) || !Permissions.isLocationEnabled(context)) {
+            Toast.makeText(context, "اجازهٔ موقعیت یا موقعیت‌یاب خاموش است؛ از صفحهٔ اصلی «شروع دریافت بار» را بزنید.", Toast.LENGTH_LONG).show()
+            onBack(); return
+        }
+        vm.startRequested()
+        LocationTrackingService.start(context)
+    }
 
     Scaffold(
         topBar = {
@@ -155,10 +226,17 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
     ) { pad ->
         when {
             s.loading -> LoadingBox(Modifier.padding(pad))
-            s.noLocation -> ErrorBox(
-                "هنوز لوکیشنی از شما ثبت نشده. در صفحهٔ اصلی «شروع دریافت بار» را بزنید و چند لحظه صبر کنید.",
-                onRetry = { vm.load(first = true) }, modifier = Modifier.padding(pad),
-            )
+            s.mismatch != null || s.noLocation -> Column(
+                Modifier.fillMaxSize().padding(pad).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    s.mismatch ?: "هنوز لوکیشنی از شما ثبت نشده. برای دیدن بارهای اطراف، دریافت بار را شروع کنید.",
+                    textAlign = TextAlign.Center, color = Ink,
+                )
+                Button(onClick = { startTracking() }) { Text("شروع دریافت بار") }
+            }
             s.error != null && s.items.isEmpty() -> ErrorBox(s.error!!, { vm.load(first = true) }, Modifier.padding(pad))
             else -> PullToRefreshBox(
                 isRefreshing = s.refreshing,
@@ -186,10 +264,21 @@ fun CargoListScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                         )
                     }
                     items(s.items, key = { it.id }) { c ->
-                        CargoCard(c, onCall = { context.dial(it) }, onOpenPlans = onOpenPlans)
+                        CargoCard(
+                            c,
+                            onCall = { context.dial(it) },
+                            onOpenPlans = onOpenPlans,
+                            onOpenAnnouncer = { vm.openAnnouncer(c) },
+                        )
                     }
                 }
             }
+        }
+    }
+
+    s.sheet?.let { sheet ->
+        ModalBottomSheet(onDismissRequest = vm::closeAnnouncer, containerColor = Color.White) {
+            AnnouncerSheetContent(sheet)
         }
     }
 }
@@ -207,30 +296,30 @@ private val CallGreen = Color(0xFF2E7D32)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Unit) {
+private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Unit, onOpenAnnouncer: () -> Unit) {
     val bg = if (c.verified) VerifiedBg else UnknownBg
     val edge = if (c.verified) VerifiedEdge else UnknownEdge
     val badgeInk = if (c.verified) VerifiedInk else UnknownInk
 
     Card(
+        // فقط بار نامشخص جزئیات (سابقهٔ اعلام‌کننده) دارد
+        modifier = if (c.verified) Modifier else Modifier.clickable(onClick = onOpenAnnouncer),
         colors = CardDefaults.cardColors(containerColor = bg, contentColor = Ink),
         border = BorderStroke(1.5.dp, edge),
         elevation = CardDefaults.cardElevation(1.dp),
     ) {
         CompositionLocalProvider(LocalContentColor provides Ink) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                // نشان اعتبارسنجی
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (c.verified) Icons.Filled.Verified else Icons.Filled.HelpOutline,
-                        contentDescription = null, tint = badgeInk, modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
                     Text(
-                        if (c.verified) "تأییدشده (صاحب بار خوش‌سابقه)" else "اعتبارسنجی نامشخص",
+                        if (c.verified) "✅ خوش‌سابقه" else "⚠️ نامشخص",
                         color = badgeInk, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (!c.verified) TextButton(onClick = onOpenAnnouncer) {
+                        Text("سابقهٔ اعلام‌کننده", color = badgeInk, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Text(
                     (c.fromPlace ?: "مبدأ نامشخص") + (c.toPlace?.let { "  ←  $it" } ?: ""),
@@ -246,18 +335,27 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                     c.weight?.takeIf { it.isNotBlank() }?.let { Info("وزن", it.faDigits()) }
                     c.fare?.takeIf { it.isNotBlank() }?.let { Info("کرایه", it.faDigits()) }
                 }
+                // phone فقط متن خام نمایشی است (ممکن است چند شماره با , داشته باشد)
+                c.phone?.takeIf { it.isNotBlank() }?.let { Info("تلفن", it.faDigits()) }
                 c.description?.takeIf { it.isNotBlank() }?.let {
                     Text(it.faDigits(), color = Ink, style = MaterialTheme.typography.bodyLarge)
                 }
-                if (c.phone != null) {
-                    Button(
-                        onClick = { onCall(c.phone) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = CallGreen, contentColor = Color.White),
-                    ) {
-                        Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("تماس با صاحب بار  ${c.phone.faDigits()}", fontWeight = FontWeight.Bold)
+                if (c.phones.isNotEmpty()) {
+                    // برای هر شمارهٔ قابل شماره‌گیری یک دکمهٔ جدا؛ هیچ split در اپ انجام نمی‌شود
+                    c.phones.forEachIndexed { i, number ->
+                        Button(
+                            onClick = { onCall(number) },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = CallGreen, contentColor = Color.White),
+                        ) {
+                            Icon(Icons.Filled.Call, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (c.phones.size == 1) "تماس با صاحب بار  ${number.faDigits()}"
+                                else "تماس ${(i + 1).fa()}:  ${number.faDigits()}",
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 } else {
                     OutlinedButton(
@@ -269,6 +367,58 @@ private fun CargoCard(c: Cargo, onCall: (String) -> Unit, onOpenPlans: () -> Uni
                 }
             }
         }
+    }
+}
+
+private fun RiskTone.bg() = when (this) {
+    RiskTone.Green -> Color(0xFFE6F7E6); RiskTone.Yellow -> Color(0xFFFFF6CC)
+    RiskTone.Orange -> Color(0xFFFFE6CC); RiskTone.Red -> Color(0xFFFDE2E1)
+}
+private fun RiskTone.ink() = when (this) {
+    RiskTone.Green -> Color(0xFF1B5E20); RiskTone.Yellow -> Color(0xFF5C4300)
+    RiskTone.Orange -> Color(0xFF8A3B00); RiskTone.Red -> Color(0xFFB71C1C)
+}
+
+/** سابقهٔ اعلام‌کنندهٔ بار نامشخص (همان چیزی که ربات نشان می‌دهد). */
+@Composable
+private fun AnnouncerSheetContent(sheet: AnnouncerSheet) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("سابقهٔ اعلام‌کننده", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Ink)
+        Text(
+            (sheet.cargo.fromPlace ?: "مبدأ نامشخص") + (sheet.cargo.toPlace?.let { "  ←  $it" } ?: ""),
+            color = InkSoft,
+        )
+        when {
+            sheet.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("در حال گرفتن سابقه…", color = Ink)
+            }
+            sheet.error != null -> Text(sheet.error, color = Color(0xFFB71C1C), fontWeight = FontWeight.Bold)
+            sheet.data != null && sheet.data.phones.isEmpty() ->
+                Text("سابقه‌ای برای اعلام‌کنندهٔ این بار ثبت نشده است.", color = Ink)
+            sheet.data != null -> sheet.data.phones.forEach { p ->
+                val tone = riskTone(p.riskLevel)
+                Card(colors = CardDefaults.cardColors(containerColor = tone.bg(), contentColor = Ink)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(p.phone?.faDigits() ?: "شماره (با اشتراک فعال دیده می‌شود)", fontWeight = FontWeight.Bold, color = Ink)
+                        Text(announcerSummary(p), color = Ink)
+                        Text(riskText(p), color = tone.ink(), fontWeight = FontWeight.Bold)
+                        if (p.fraudReported) Text(
+                            FRAUD_LABEL,
+                            color = Color.White, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.background(Color(0xFFC62828), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Text(RESPONSIBILITY_NOTE, color = Ink, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(24.dp))
     }
 }
 
