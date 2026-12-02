@@ -48,10 +48,8 @@ sealed interface UpdateState {
 class UpdateChecker(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences("barvip_update", Context.MODE_PRIVATE)
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .build()
+    // همان تنظیم اتصال کلاینت API (pool سی‌ثانیه‌ای و یک تلاش دوباره برای IOException)
+    private val http = ir.ebjame.barvip.data.Network.httpClientBuilder().build()
 
     /** وضعیت از روی آخرین پاسخ ذخیره‌شده، بدون شبکه. */
     fun cachedState(): UpdateState {

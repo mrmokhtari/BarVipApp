@@ -38,6 +38,7 @@
 | موبایل | ورودی هر قالبی (`0912…`، `+98912…`، `98912…`، ارقام فارسی) پذیرفته می‌شود. خروجی `09xxxxxxxxx` است. |
 | احراز هویت | `Authorization: Bearer <access_token>` برای همه به‌جز `auth/*` |
 | خطا | `{"error": "کد_ماشینی", "message": "متن فارسی"}`. `message` را مستقیم به کاربر نشان دهید و تصمیم را بر اساس `error` بگیرید. |
+| اتصال | هاست ebjame.ir اتصال بی‌کار را بعد از حدود ۶۰ ثانیه می‌بندد (اندازه‌گیری شده: ۶۰ ثانیه باز، ۷۵ ثانیه بسته). در OkHttp: `ConnectionPool(5, 30, TimeUnit.SECONDS)`، `retryOnConnectionFailure(true)`، connect ۱۵، read و write ۳۰ ثانیه. برای `IOException` (نه پاسخ HTTP) یک بار خودکار و بی‌صدا دوباره بفرستید، به‌جز `auth/verify` و `payments`. |
 
 | HTTP | `error` | کار اپ |
 |---|---|---|

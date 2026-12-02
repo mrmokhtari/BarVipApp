@@ -3,6 +3,7 @@ package ir.ebjame.barvip.data
 import ir.ebjame.barvip.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
+import okhttp3.ConnectionPool
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,12 +53,52 @@ object Network {
             .create(ApiService::class.java)
     }
 
-    private fun baseClient() = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(25, TimeUnit.SECONDS)
-        .writeTimeout(20, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
+    /** همهٔ کلاینت‌های اپ (API، refresh، version.json) از همین تنظیم اتصال استفاده می‌کنند. */
+    private fun baseClient() = httpClientBuilder()
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
+
+    /**
+     * هاست ebjame.ir اتصال بی‌کار را حدود ۶۰ ثانیه بعد می‌بندد (۶۰ ثانیه باز، ۷۵ ثانیه بسته).
+     * پس اتصال بی‌کار بعد از ۳۰ ثانیه دور ریخته می‌شود و هر IOException یک بار بی‌صدا تکرار می‌شود.
+     */
+    fun httpClientBuilder(): OkHttpClient.Builder = OkHttpClient.Builder()
+        .connectionPool(ConnectionPool(5, 30, TimeUnit.SECONDS))
+        .retryOnConnectionFailure(true)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .addInterceptor(RetryOnIOExceptionInterceptor())
+}
+
+/**
+ * فقط برای IOException (اتصال افتاده، timeout، «unexpected end of stream»، UnknownHost)، نه پاسخ HTTP:
+ * یک بار، بی‌صدا، بعد از ۵۰۰ میلی‌ثانیه دوباره می‌فرستد.
+ *
+ * تکرار نمی‌شود برای auth/verify (کد یک‌بارمصرف است) و payments (پرداخت تکراری می‌سازد).
+ *
+ * auth/refresh هم تکرار می‌شود، ولی داخل همان قفل single-flight (TokenRefresher)؛ پس باز هم در هر
+ * لحظه فقط یک refresh در جریان است.
+ *
+ * این interceptor بیرونی‌ترین لایه است؛ هر تلاش دوباره از همان AuthInterceptor و Authenticator
+ * (و در نتیجه از همان refresh تک‌پرواز) رد می‌شود.
+ */
+class RetryOnIOExceptionInterceptor(private val delayMs: Long = 500) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val req = chain.request()
+        if (!isRetryable(req)) return chain.proceed(req)
+        return try {
+            chain.proceed(req)
+        } catch (e: IOException) {
+            if (chain.call().isCanceled()) throw e
+            try { Thread.sleep(delayMs) } catch (ie: InterruptedException) { throw e }
+            chain.proceed(req)
+        }
+    }
+
+    private fun isRetryable(req: Request): Boolean {
+        val path = req.url.encodedPath
+        return !path.endsWith("/auth/verify") && !path.endsWith("/payments")
+    }
 }
 
 private fun isAuthPath(req: Request) = req.url.encodedPath.contains("/auth/")
@@ -167,6 +208,7 @@ fun parseApiError(raw: String?): ApiError? = raw?.takeIf { it.isNotBlank() }?.le
 }?.takeIf { it.error.isNotBlank() }
 
 const val SERVICE_UNAVAILABLE = "service_unavailable"
+const val MSG_CONNECTION_FAILED = "اتصال برقرار نشد؛ دوباره امتحان کنید."
 const val MSG_UNAVAILABLE = "سرویس موقتاً در دسترس نیست؛ کمی بعد دوباره امتحان کنید."
 
 /** بدنهٔ خطا فقط یک بار قابل خواندن است، پس همهٔ تبدیل‌ها فقط از اینجا انجام می‌شود. */
@@ -183,7 +225,8 @@ fun Throwable.toAppError(): AppError = when (this) {
             else -> AppError(null, status, fallbackMessage(status))
         }
     }
-    is IOException -> AppError(SERVICE_UNAVAILABLE, null, MSG_UNAVAILABLE)
+    // فقط وقتی تلاش دوباره هم شکست خورده به اینجا می‌رسد
+    is IOException -> AppError(SERVICE_UNAVAILABLE, null, MSG_CONNECTION_FAILED)
     is kotlinx.serialization.SerializationException ->
         AppError(null, null, "پاسخ سرور قابل خواندن نبود؛ کمی بعد دوباره امتحان کنید.")
     else -> AppError(null, null, message ?: "خطای ناشناخته")
