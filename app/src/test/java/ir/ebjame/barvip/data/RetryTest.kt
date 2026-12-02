@@ -40,6 +40,8 @@ class RetryTest {
         val r = runCatching { api.me() }
         assertTrue("کاربر خطایی نمی‌بیند: ${r.exceptionOrNull()}", r.isSuccess)
         assertEquals(1L, r.getOrThrow().chatId)
+        // MockWebServer اتصال قطع‌شده را هم (با path خالی) ثبت می‌کند
+        assertEquals("دقیقاً ۲ درخواست", 2, server.requestCount)
     }
 
     @Test fun staleConnection_requestReachedServer_thenOk_exactlyTwoRequests() = runBlocking<Unit> {
@@ -65,7 +67,7 @@ class RetryTest {
         server.enqueue(ok("""{"access_token":"A","refresh_token":"R","expires_in":900}"""))
         val r = runCatching { api.verifyOtp(VerifyRequest("09121234567", "123456", "x", "abcdef123456")) }
         assertTrue("verify تکرار نمی‌شود و خطا به کاربر می‌رسد", r.isFailure)
-        assertEquals("پاسخ دوم مصرف نشده باشد", 0, server.requestCount)
+        assertEquals("فقط همان اتصال قطع‌شده؛ بدون تلاش دوباره", 1, server.requestCount)
     }
 
     @Test fun payments_isNeverRetried() = runBlocking<Unit> {
@@ -92,6 +94,8 @@ class RetryTest {
         server.enqueue(ok(meJson))
         val r = runCatching { coldApi.me() }
         assertTrue(r.isSuccess)
+        assertEquals(3, server.requestCount)
+        server.takeRequest()                                             // اتصال قطع‌شده (path خالی)
         assertEquals("/app-api/v1/auth/refresh", server.takeRequest().path)
         assertEquals("Bearer a2", server.takeRequest().getHeader("Authorization"))
         assertEquals("r2", cold.refreshToken)
