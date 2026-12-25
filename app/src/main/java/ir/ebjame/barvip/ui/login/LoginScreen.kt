@@ -175,7 +175,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "اگر در ربات بله یا تلگرام ثبت‌نام کرده‌اید، همان شماره را بزنید تا کد داخل ربات بیاید. اگر حساب ندارید، کد با پیامک می‌آید و حسابتان ساخته می‌شود.",
+                        "شمارهٔ موبایلتان را بزنید تا کد ورود برایتان بیاید. اگر در ربات بله یا تلگرام ثبت‌نام کرده‌اید، همان شماره را بزنید؛ اگر حساب ندارید، همین‌جا ساخته می‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
