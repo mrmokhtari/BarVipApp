@@ -58,6 +58,11 @@ class Repository(
 ) {
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me.asStateFlow()
+
+    /** خوشامد یک‌باره بعد از ثبت‌نام با پیامک: روزهای هدیه (۰ = بدون هدیه)؛ null = نشان داده نشود. */
+    private val _welcome = MutableStateFlow<Int?>(null)
+    val welcome: StateFlow<Int?> = _welcome.asStateFlow()
+    fun dismissWelcome() { _welcome.value = null }
     private val paymentMutex = Mutex()
 
     suspend fun requestOtp(phone: String) = apiCall { api.requestOtp(OtpRequest(phone)) }
@@ -69,6 +74,7 @@ class Repository(
         val t = api.verifyOtp(VerifyRequest(phone, code, "${Build.MANUFACTURER} ${Build.MODEL}", id))
         session.saveTokens(t.accessToken, t.refreshToken)   // قبل از هر کار دیگری
         t.user?.let { _me.value = it }
+        if (t.isNew) _welcome.value = t.giftDays
         t
     }
 

@@ -11,8 +11,10 @@ data class OtpRequest(val phone: String)
 
 @Serializable
 data class OtpResponse(
-    @SerialName("sent_via") val sentVia: String,          // "bale" | "telegram"
+    @SerialName("sent_via") val sentVia: String,          // "bale" | "telegram" | "sms"
     @SerialName("bot_username") val botUsername: String? = null,
+    /** شماره هنوز حساب ندارد؛ با verify موفق حساب «فقط اپ» ساخته می‌شود (فقط با sent_via=sms). */
+    @SerialName("is_new") val isNew: Boolean = false,
     @SerialName("expires_in") val expiresIn: Int = 120,
     @SerialName("resend_after") val resendAfter: Int = 60,
 )
@@ -34,13 +36,17 @@ data class TokenResponse(
     @SerialName("access_token") val accessToken: String,
     @SerialName("refresh_token") val refreshToken: String,
     @SerialName("expires_in") val expiresIn: Int,
+    /** حساب همین الان ساخته شد (ثبت‌نام با پیامک). */
+    @SerialName("is_new") val isNew: Boolean = false,
+    /** روزهای اشتراک هدیهٔ ثبت‌نام (شمارهٔ تازه ۳، شمارهٔ قبلاً ثبت‌شده در ربات ۰). */
+    @SerialName("gift_days") val giftDays: Int = 0,
     val user: Me? = null,
 )
 
 @Serializable
 data class Me(
     @SerialName("chat_id") val chatId: Long,
-    val platform: String,                                   // TEL | BLE
+    val platform: String,                                   // TEL | BLE | APP (ثبت‌نام با پیامک، بدون ربات)
     val name: String? = null,
     val phone: String? = null,
     @SerialName("car_topic") val carTopic: Int? = null,

@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -133,6 +134,26 @@ fun HomeScreen(
     }
 
     var menu by remember { mutableStateOf(false) }
+
+    // خوشامد یک‌باره بعد از ثبت‌نام با پیامک؛ وقتی وسیله انتخاب شد نشان داده می‌شود
+    val welcome by repo.welcome.collectAsStateWithLifecycle()
+    welcome?.let { gift ->
+        if (me?.carTopic != null) AlertDialog(
+            onDismissRequest = repo::dismissWelcome,
+            title = { Text("خوش آمدید 🎉") },
+            text = {
+                Text(
+                    if (gift > 0) "حساب شما ساخته شد و ${gift.fa()} روز اشتراک هدیه برایتان فعال شد. «شروع دریافت بار» را بزنید تا بارهای اطرافتان بیاید."
+                    else "حساب شما ساخته شد. این شماره قبلاً از هدیهٔ ثبت‌نام استفاده کرده است؛ برای دیدن بارها اشتراک بخرید."
+                )
+            },
+            confirmButton = {
+                if (gift > 0) TextButton(onClick = repo::dismissWelcome) { Text("باشه") }
+                else TextButton(onClick = { repo.dismissWelcome(); onOpenPlans() }) { Text("خرید اشتراک") }
+            },
+            dismissButton = if (gift > 0) null else ({ TextButton(onClick = repo::dismissWelcome) { Text("بعداً") } }),
+        )
+    }
     Scaffold(
         topBar = {
             BarTopBar(if (BuildConfig.DEMO_MODE) "اعلام بار ویژه (نمایشی)" else "اعلام بار ویژه", actions = {

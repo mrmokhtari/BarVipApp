@@ -78,6 +78,27 @@ class ApiR8Test {
         assertEquals(12, r.user!!.carTopic); assertEquals("نیسان", r.user!!.carName)
     }
 
+    @Test fun authOtpSms_newAccount() = runBlocking<Unit> {
+        server.enqueue(ok("""{"sent_via":"sms","bot_username":null,"is_new":true,"expires_in":120,"resend_after":60}"""))
+        val r = api.requestOtp(OtpRequest("09351234567"))
+        take()
+        assertEquals("sms", r.sentVia); assertNull(r.botUsername); assertTrue(r.isNew)
+        // سرور قدیمی is_new نمی‌فرستد
+        server.enqueue(ok("""{"sent_via":"telegram","bot_username":"b","expires_in":120,"resend_after":60}"""))
+        assertFalse(api.requestOtp(OtpRequest("09121234567")).isNew.also { take() })
+    }
+
+    @Test fun authVerify_newAppAccount() = runBlocking<Unit> {
+        server.enqueue(ok("""{"access_token":"A","refresh_token":"R","expires_in":900,"is_new":true,"gift_days":3,
+            "user":{"chat_id":100009351234567,"platform":"APP","name":null,"phone":"09351234567","car_topic":null,
+            "car_name":null,"subscription_expires_at":1798000000,"subscription_active":true,"tracking_active":false}}"""))
+        val r = api.verifyOtp(VerifyRequest("09351234567", "123456", "Samsung A52", "a1b2c3d4e5f60718"))
+        take()
+        assertTrue(r.isNew); assertEquals(3, r.giftDays)
+        assertEquals("chat_id حساب اپی ۱۵ رقمی است (Long)", 100009351234567L, r.user!!.chatId)
+        assertEquals("APP", r.user!!.platform); assertNull(r.user!!.carTopic)
+    }
+
     @Test fun authRefreshThroughAuthenticator_andLogout() = runBlocking<Unit> {
         server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":"unauthorized","message":"منقضی"}"""))
         server.enqueue(ok("""{"access_token":"a2","refresh_token":"r2","expires_in":900}"""))

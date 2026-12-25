@@ -58,7 +58,7 @@ class FakeApiService : ApiService {
     override suspend fun verifyOtp(body: VerifyRequest): TokenResponse {
         delay(500)
         me = me.copy(phone = body.phone)
-        return TokenResponse("demo-access", "demo-refresh", 900, me)
+        return TokenResponse("demo-access", "demo-refresh", 900, user = me)
     }
 
     override suspend fun logout(body: RefreshRequest) { delay(200) }

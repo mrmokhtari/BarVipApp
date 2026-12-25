@@ -48,6 +48,7 @@ import ir.ebjame.barvip.data.toAppError
 import ir.ebjame.barvip.repository
 import ir.ebjame.barvip.ui.openUrl
 import ir.ebjame.barvip.util.fa
+import ir.ebjame.barvip.util.faDigits
 import ir.ebjame.barvip.util.latinDigits
 import ir.ebjame.barvip.util.normalizeIranMobile
 import kotlinx.coroutines.Job
@@ -62,6 +63,8 @@ data class LoginUi(
     val code: String = "",
     val sentVia: String? = null,
     val botUsername: String? = null,
+    /** sent_via=sms و شماره هنوز حساب ندارد */
+    val isNew: Boolean = false,
     val resendIn: Int = 0,
     val loading: Boolean = false,
     val error: String? = null,
@@ -89,7 +92,7 @@ class LoginViewModel(private val repo: Repository) : ViewModel() {
                     ui.update {
                         it.copy(
                             loading = false, step = LoginUi.Step.Code, phone = phone,
-                            sentVia = r.sentVia, botUsername = r.botUsername, resendIn = r.resendAfter,
+                            sentVia = r.sentVia, botUsername = r.botUsername, isNew = r.isNew, resendIn = r.resendAfter,
                         )
                     }
                     countdown()
@@ -172,7 +175,7 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Text(
-                        "همان شماره‌ای که در ربات بله یا تلگرام ثبت کرده‌اید. کد ورود داخل همان ربات برایتان می‌آید.",
+                        "اگر در ربات بله یا تلگرام ثبت‌نام کرده‌اید، همان شماره را بزنید تا کد داخل ربات بیاید. اگر حساب ندارید، کد با پیامک می‌آید و حسابتان ساخته می‌شود.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -182,15 +185,22 @@ fun LoginScreen(onLoggedIn: () -> Unit) {
                     }
                 }
                 LoginUi.Step.Code -> {
+                    val bySms = s.sentVia == "sms"
                     val where = if (s.sentVia == "telegram") "تلگرام" else "بله"
                     Text(
-                        "کد ورود به ربات «اعلام بار ویژه» در $where فرستاده شد.",
+                        if (bySms) "کد ورود با پیامک به شمارهٔ ${s.phone.faDigits()} فرستاده شد."
+                        else "کد ورود به ربات «اعلام بار ویژه» در $where فرستاده شد.",
                         textAlign = TextAlign.Center,
+                    )
+                    if (bySms && s.isNew) Text(
+                        "این شماره هنوز حساب ندارد؛ با وارد کردن کد، حسابتان ساخته می‌شود.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                     )
                     if (BuildConfig.DEMO_MODE) Text(
                         "نسخهٔ نمایشی: کدی فرستاده نمی‌شود؛ هر کد ۶ رقمی را بزنید.",
                         color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center,
-                    ) else OutlinedButton(onClick = {
+                    ) else if (!bySms) OutlinedButton(onClick = {
                         context.openUrl(
                             s.botUsername?.let { u ->
                                 if (s.sentVia == "telegram") "https://t.me/$u" else "https://ble.ir/$u"
