@@ -22,17 +22,20 @@ object Notifications {
     const val CHANNEL_TRACKING = "tracking"
     const val CHANNEL_NEW_CARGO = "new_cargo"
     const val CHANNEL_SUPPORT = "support"
+    const val CHANNEL_NEWS = "news"
     const val ID_TRACKING = 1001
     const val ID_NEW_CARGO = 1002
     const val ID_NEED_VEHICLE = 1003
     const val ID_FORCE_UPDATE = 1004
     const val ID_SESSION_REPLACED = 1005
     const val ID_SUPPORT_REPLY = 1006
+    const val ID_NEWS = 1007
 
     const val EXTRA_OPEN = "open"
     const val OPEN_CARGOS = "cargos"
     const val OPEN_VEHICLE = "vehicle"
     const val OPEN_SUPPORT = "support"
+    const val OPEN_NEWS = "news"
 
     fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -59,6 +62,13 @@ object Notifications {
                 context.getString(R.string.channel_support),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply { description = context.getString(R.string.channel_support_desc) }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_NEWS,
+                context.getString(R.string.channel_news),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = context.getString(R.string.channel_news_desc) }
         )
     }
 
@@ -198,6 +208,25 @@ object Notifications {
             .setContentIntent(pi)
             .build()
         NotificationManagerCompat.from(context).notify(ID_SUPPORT_REPLY, n)
+    }
+
+    /** اطلاعیهٔ تازهٔ «اعلام بار ویژه» (از روی news_last_id پاسخ location). */
+    @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
+    fun showNews(context: Context) {
+        if (!canPost(context)) return
+        val i = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN, OPEN_NEWS)
+        }
+        val pi = PendingIntent.getActivity(context, 7, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CHANNEL_NEWS)
+            .setSmallIcon(R.drawable.ic_truck)
+            .setContentTitle("📢 اطلاعیهٔ تازه")
+            .setContentText("اطلاعیهٔ جدیدی از اعلام بار ویژه آمده؛ برای دیدن بزنید.")
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        NotificationManagerCompat.from(context).notify(ID_NEWS, n)
     }
 
     fun cancelNewCargo(context: Context) =

@@ -38,4 +38,21 @@ class ModelTest {
             """{"cargo_id":1,"index":1,"phone":"+989121234567","calls_left_today":null}""")
         assertNull(n.callsLeftToday)
     }
+
+    @Test fun newsList_optionalFields() {
+        val l = AppJson.decodeFromString(NewsList.serializer(), """
+            {"last_id":3,"items":[{"id":3,"published_at":1798000000,"text":"سلام","kind":"video"},
+              {"id":2,"published_at":1797000000,"signup_text":"ثبت‌نام","signed_up":false,"extra":1}]}""")
+        assertEquals(3L, l.lastId)
+        assertEquals("video", l.items[0].kind); assertNull(l.items[0].imageUrl); assertNull(l.items[0].buttonUrl)
+        assertEquals("", l.items[1].text); assertEquals("ثبت‌نام", l.items[1].signupText)
+    }
+
+    @Test fun locationResponse_newsLastId() {
+        val r = AppJson.decodeFromString(LocationResponse.serializer(),
+            """{"tracking_active":true,"nearby_count":1,"news_last_id":8}""")
+        assertEquals(8L, r.newsLastId)
+        val n = AppJson.decodeFromString(LocationResponse.serializer(), """{"tracking_active":true,"nearby_count":1}""")
+        assertNull(n.newsLastId)
+    }
 }

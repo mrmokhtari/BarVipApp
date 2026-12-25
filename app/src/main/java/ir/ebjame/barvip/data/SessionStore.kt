@@ -102,6 +102,27 @@ class SessionStore(context: Context) : TokenStore {
         get() = prefs.getLong(K_SUPPORT_REPLY, -1L).takeIf { it >= 0 }
         set(v) = prefs.edit { if (v == null) remove(K_SUPPORT_REPLY) else putLong(K_SUPPORT_REPLY, v) }
 
+    /** مبنای اعلان «اطلاعیهٔ تازه»؛ null یعنی هنوز چیزی ذخیره نشده (بار اول اعلان نمی‌دهیم). */
+    var newsNotifiedId: Long?
+        get() = prefs.getLong(K_NEWS_NOTIFIED, -1L).takeIf { it >= 0 }
+        set(v) = prefs.edit { if (v == null) remove(K_NEWS_NOTIFIED) else putLong(K_NEWS_NOTIFIED, v) }
+
+    /** بزرگ‌ترین id اطلاعیه که از سرور دیده‌ایم، و آخرین اطلاعیه‌ای که راننده باز کرده (نقطهٔ «جدید» صفحهٔ اصلی). */
+    private val _newsLatest = MutableStateFlow(prefs.getLong(K_NEWS_LATEST, 0L))
+    val newsLatest: StateFlow<Long> = _newsLatest.asStateFlow()
+    private val _newsSeenId = MutableStateFlow(prefs.getLong(K_NEWS_SEEN, 0L))
+    val newsSeenId: StateFlow<Long> = _newsSeenId.asStateFlow()
+
+    fun noteNewsLatest(id: Long) {
+        if (id > _newsLatest.value) { prefs.edit { putLong(K_NEWS_LATEST, id) }; _newsLatest.value = id }
+    }
+
+    fun markNewsSeen(id: Long) {
+        noteNewsLatest(id)
+        if (id > _newsSeenId.value) { prefs.edit { putLong(K_NEWS_SEEN, id) }; _newsSeenId.value = id }
+        if (id > (newsNotifiedId ?: -1L)) newsNotifiedId = id
+    }
+
     /** آخرین id پیامی که راننده در هر گفتگو دیده (برای نقطهٔ «جدید»). */
     fun supportSeen(ticketId: Long): Long = prefs.getLong("$K_SUPPORT_SEEN$ticketId", 0L)
     fun markSupportSeen(ticketId: Long, messageId: Long) {
@@ -131,6 +152,9 @@ class SessionStore(context: Context) : TokenStore {
         const val K_LOGOUT_REASON = "logout_reason"
         const val K_SUPPORT_REPLY = "support_last_reply_id"
         const val K_SUPPORT_SEEN = "support_seen_"
+        const val K_NEWS_NOTIFIED = "news_notified_id"
+        const val K_NEWS_LATEST = "news_latest_id"
+        const val K_NEWS_SEEN = "news_seen_id"
         const val K_LAT = "last_lat"
         const val K_LON = "last_lon"
     }

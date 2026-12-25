@@ -96,6 +96,7 @@ class FakeApiService : ApiService {
             nextReportAfter = 60,
             supportLastReplyId = supportTickets.flatMap { advance(it); it.msgs }
                 .filter { it.role != "user" }.maxOfOrNull { it.id },
+            newsLastId = demoNews.maxOfOrNull { it.id },
         )
     }
 
@@ -255,6 +256,30 @@ class FakeApiService : ApiService {
                 lastMessage = SupportLastMessage(last.id, last.role, last.text.take(100)))
         }
         return SupportTicketList(items.mapNotNull { it.lastReplyId }.maxOrNull(), items)
+    }
+
+    private val demoNews = listOf(
+        NewsItem(2, now - 3600, "📢 نسخهٔ جدید اپ آمد: حالا اخبار و اطلاعیه‌ها را همین‌جا می‌بینید.",
+            buttonText = "📥 دانلود نسخهٔ جدید", buttonUrl = "https://ebjame.ir/app/"),
+        NewsItem(1, now - 86400 * 2, "بیمهٔ تکمیلی رانندگان با تخفیف ویژه؛ اگر علاقه‌مندید ثبت‌نام کنید.",
+            signupText = "✋ ثبت‌نام می‌کنم"),
+    )
+    private val demoSignups = HashSet<Long>()
+
+    override suspend fun news(beforeId: Long?, limit: Int?): NewsList {
+        delay(300)
+        val items = demoNews.filter { beforeId == null || it.id < beforeId }
+            .map { it.copy(signedUp = it.id in demoSignups) }
+        return NewsList(lastId = if (beforeId == null) items.maxOfOrNull { it.id } else null, items = items)
+    }
+
+    override suspend fun newsImage(id: Long): okhttp3.ResponseBody =
+        throw apiError(404, "image_not_found", "عکس این اطلاعیه پیدا نشد.")
+
+    override suspend fun newsSignup(id: Long): NewsSignupResponse {
+        delay(300)
+        val added = demoSignups.add(id)
+        return NewsSignupResponse(true, !added, if (added) "ثبت‌نام شما انجام شد. (نسخهٔ نمایشی)" else "قبلاً ثبت‌نام کرده‌اید.")
     }
 
     override suspend fun referrals(): Referrals {

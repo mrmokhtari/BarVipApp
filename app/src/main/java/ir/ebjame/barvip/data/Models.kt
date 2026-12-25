@@ -86,6 +86,8 @@ data class LocationResponse(
     @SerialName("next_report_after") val nextReportAfter: Int? = null,   // ثانیه؛ نیامد → ۶۰
     /** بزرگ‌ترین id پیام ai یا admin پشتیبانی؛ null یعنی هنوز پاسخی نیامده */
     @SerialName("support_last_reply_id") val supportLastReplyId: Long? = null,
+    /** بزرگ‌ترین id اطلاعیهٔ قابل‌دیدن برای این راننده؛ null یعنی هیچ اطلاعیه‌ای نیست */
+    @SerialName("news_last_id") val newsLastId: Long? = null,
 )
 
 @Serializable
@@ -252,6 +254,37 @@ data class SupportTicketSummary(
 data class SupportTicketList(
     @SerialName("last_reply_id") val lastReplyId: Long? = null,
     val items: List<SupportTicketSummary> = emptyList(),
+)
+
+/** GET news: جدیدترین اول؛ صفحهٔ بعد با before_id = کوچک‌ترین id */
+@Serializable
+data class NewsList(
+    /** فقط در صفحهٔ اول: بزرگ‌ترین id (مبنای «جدید» و اعلان) */
+    @SerialName("last_id") val lastId: Long? = null,
+    val items: List<NewsItem> = emptyList(),
+)
+
+@Serializable
+data class NewsItem(
+    val id: Long,
+    @SerialName("published_at") val publishedAt: Long,     // Unix (ثانیه)
+    val text: String = "",
+    /** text | photo | video | document؛ ویدیو و فایل فقط در ربات است */
+    val kind: String = "text",
+    /** مسیر نسبی عکس (news/{id}/image)؛ null یعنی عکس ندارد */
+    @SerialName("image_url") val imageUrl: String? = null,
+    @SerialName("button_text") val buttonText: String? = null,
+    @SerialName("button_url") val buttonUrl: String? = null,
+    /** عنوان دکمهٔ «ثبت‌نام»؛ null یعنی ثبت‌نام ندارد */
+    @SerialName("signup_text") val signupText: String? = null,
+    @SerialName("signed_up") val signedUp: Boolean = false,
+)
+
+@Serializable
+data class NewsSignupResponse(
+    @SerialName("signed_up") val signedUp: Boolean = true,
+    val already: Boolean = false,
+    val message: String? = null,
 )
 
 @Serializable

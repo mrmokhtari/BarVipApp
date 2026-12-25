@@ -14,6 +14,7 @@ sealed interface ExternalEvent {
     data object OpenCargos : ExternalEvent
     data object OpenVehicle : ExternalEvent
     data object OpenSupport : ExternalEvent
+    data object OpenNews : ExternalEvent
     data class PaymentReturned(val ok: Boolean) : ExternalEvent
 }
 
@@ -60,6 +61,8 @@ class MainActivity : ComponentActivity() {
                 events.value = ExternalEvent.OpenVehicle
             intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_SUPPORT ->
                 events.value = ExternalEvent.OpenSupport
+            intent.getStringExtra(Notifications.EXTRA_OPEN) == Notifications.OPEN_NEWS ->
+                events.value = ExternalEvent.OpenNews
         }
         // تا با چرخش صفحه دوباره اجرا نشود
         intent.removeExtra(Notifications.EXTRA_OPEN)

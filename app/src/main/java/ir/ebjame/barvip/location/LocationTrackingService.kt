@@ -178,6 +178,11 @@ class LocationTrackingService : LifecycleService() {
                     val support = supportReplyDecision(session.supportLastReplyId, r.supportLastReplyId)
                     if (support.newStored != session.supportLastReplyId) session.supportLastReplyId = support.newStored
                     if (support.notify) Notifications.showSupportReply(this)
+                    // اطلاعیهٔ تازه: همان قاعده (بار اول فقط ذخیره)
+                    r.newsLastId?.let(session::noteNewsLatest)
+                    val news = supportReplyDecision(session.newsNotifiedId, r.newsLastId)
+                    if (news.newStored != session.newsNotifiedId) session.newsNotifiedId = news.newStored
+                    if (news.notify) Notifications.showNews(this)
                     intervalMs = serverIntervalMs(r.nextReportAfter)
                     waitMs = intervalMs
                 }

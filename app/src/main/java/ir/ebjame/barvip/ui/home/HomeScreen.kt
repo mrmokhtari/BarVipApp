@@ -76,12 +76,16 @@ fun HomeScreen(
     onOpenReferrals: () -> Unit,
     onChangeVehicle: () -> Unit,
     onOpenSupport: () -> Unit,
+    onOpenNews: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = context.repository
     val scope = rememberCoroutineScope()
     val me by repo.me.collectAsStateWithLifecycle()
     val tracking by TrackingState.state.collectAsStateWithLifecycle()
+    val newsLatest by repo.session.newsLatest.collectAsStateWithLifecycle()
+    val newsSeen by repo.session.newsSeenId.collectAsStateWithLifecycle()
+    val newsUnread = newsLatest > newsSeen
 
     var loadError by remember { mutableStateOf<String?>(null) }
     var askedThisSession by rememberSaveable { mutableStateOf(false) }
@@ -120,6 +124,7 @@ fun HomeScreen(
             repo.refreshMe()
                 .onSuccess { loadError = null }
                 .onFailure { if (repo.me.value == null) loadError = it.toAppError().message }
+            repo.checkNews()
         }
         onPauseOrDispose { job.cancel() }
     }
@@ -162,6 +167,7 @@ fun HomeScreen(
                     DropdownMenuItem(text = { Text("شارژ اشتراک") }, onClick = { menu = false; onOpenPlans() })
                     DropdownMenuItem(text = { Text("دعوت دوستان و پورسانت") }, onClick = { menu = false; onOpenReferrals() })
                     DropdownMenuItem(text = { Text("پشتیبانی") }, onClick = { menu = false; onOpenSupport() })
+                    DropdownMenuItem(text = { Text(if (newsUnread) "اخبار و اطلاعیه‌ها ●" else "اخبار و اطلاعیه‌ها") }, onClick = { menu = false; onOpenNews() })
                     DropdownMenuItem(text = { Text("تغییر نوع وسیله") }, onClick = { menu = false; onChangeVehicle() })
                     DropdownMenuItem(text = { Text("خروج از حساب") }, onClick = {
                         menu = false
@@ -201,7 +207,10 @@ fun HomeScreen(
         ) {
             SubscriptionCard(m, onOpenPlans)
             // دکمهٔ کوچک «پشتیبانی» در صفحهٔ اصلی
-            OutlinedButton(onClick = onOpenSupport) { Text("💬 پشتیبانی") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onOpenSupport) { Text("💬 پشتیبانی") }
+                OutlinedButton(onClick = onOpenNews) { Text(if (newsUnread) "📢 اطلاعیه‌ها ● جدید" else "📢 اطلاعیه‌ها") }
+            }
             VehicleRow(m, onChangeVehicle)
             TrackingCard(
                 info = tracking,

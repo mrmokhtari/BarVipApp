@@ -176,6 +176,22 @@ class Repository(
         api.tickets().also { list -> list.lastReplyId?.let { session.supportLastReplyId = it } }
     }
 
+    // ---- اخبار و اطلاعیه‌ها ----
+    suspend fun news(beforeId: Long?) = apiCall {
+        api.news(beforeId, 20).also { list ->
+            (list.lastId ?: list.items.maxOfOrNull { it.id })?.let(session::noteNewsLatest)
+        }
+    }
+
+    /** برای نقطهٔ «جدید» صفحهٔ اصلی؛ خطا بی‌صدا. */
+    suspend fun checkNews() { news(null) }
+
+    fun markNewsSeen(id: Long) = session.markNewsSeen(id)
+
+    suspend fun newsImage(id: Long): Result<ByteArray> = apiCall { api.newsImage(id).use { it.bytes() } }
+
+    suspend fun newsSignup(id: Long) = apiCall { api.newsSignup(id) }
+
     suspend fun logout() {
         session.refreshToken?.let { apiCall { api.logout(RefreshRequest(it)) } }
         session.clear()

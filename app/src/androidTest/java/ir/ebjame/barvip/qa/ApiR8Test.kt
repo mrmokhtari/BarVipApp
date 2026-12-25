@@ -304,6 +304,35 @@ class ApiR8Test {
         assertEquals(110000L, r.items[0].profit)
     }
 
+    @Test fun news_listImageSignup() = runBlocking<Unit> {
+        server.enqueue(ok("""{"last_id":8,"items":[
+            {"id":8,"published_at":1798000000,"text":"نسخهٔ جدید","kind":"text","image_url":null,
+             "button_text":"دانلود","button_url":"https://ebjame.ir/app/","signup_text":null,"signed_up":false},
+            {"id":6,"published_at":1797000000,"text":"بیمه","kind":"photo","image_url":"news/6/image",
+             "button_text":null,"button_url":null,"signup_text":"ثبت‌نام می‌کنم","signed_up":true}]}"""))
+        val l = api.news(null, 20)
+        assertEquals("/app-api/v1/news?limit=20", take().path)
+        assertEquals(8L, l.lastId); assertEquals(2, l.items.size)
+        assertEquals("https://ebjame.ir/app/", l.items[0].buttonUrl)
+        assertEquals("news/6/image", l.items[1].imageUrl); assertTrue(l.items[1].signedUp)
+
+        server.enqueue(ok("""{"last_id":null,"items":[]}"""))
+        api.news(6, 20)
+        assertEquals("/app-api/v1/news?before_id=6&limit=20", take().path)
+
+        val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 1, 2, 3)
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(okio.Buffer().write(jpeg)))
+        val bytes = api.newsImage(6).use { it.bytes() }
+        assertEquals("/app-api/v1/news/6/image", take().path)
+        assertTrue(jpeg.contentEquals(bytes))
+
+        server.enqueue(ok("""{"signed_up":true,"already":false,"message":"ثبت شد"}"""))
+        val r = api.newsSignup(6)
+        val req = take()
+        assertEquals("POST", req.method); assertEquals("/app-api/v1/news/6/signup", req.path)
+        assertTrue(r.signedUp); assertFalse(r.already); assertEquals("ثبت شد", r.message)
+    }
+
     @Test fun errorBodies() = runBlocking<Unit> {
         server.enqueue(MockResponse().setResponseCode(409).setBody("""{"error":"bot_blocked","message":"ربات را باز کنید"}"""))
         val e1 = runCatching { api.requestOtp(OtpRequest("0912")) }.exceptionOrNull()!!.toAppError()

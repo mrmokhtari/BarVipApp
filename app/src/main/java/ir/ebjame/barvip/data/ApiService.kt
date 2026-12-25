@@ -64,6 +64,17 @@ interface ApiService {
     @GET("support/tickets")
     suspend fun tickets(): SupportTicketList
 
+    // ---- اخبار و اطلاعیه‌ها ----
+    @GET("news")
+    suspend fun news(@Query("before_id") beforeId: Long?, @Query("limit") limit: Int?): NewsList
+
+    /** بایت‌های عکس اطلاعیه (jpeg) */
+    @GET("news/{id}/image")
+    suspend fun newsImage(@Path("id") id: Long): okhttp3.ResponseBody
+
+    @POST("news/{id}/signup")
+    suspend fun newsSignup(@Path("id") id: Long): NewsSignupResponse
+
     // ---- اشتراک و دعوت ----
     @GET("plans")
     suspend fun plans(): List<Plan>

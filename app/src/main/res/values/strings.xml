@@ -6,4 +6,6 @@
     <string name="channel_new_cargo_desc">خبر دادن وقتی بار تازه‌ای در اطراف شما اعلام می‌شود</string>
     <string name="channel_support">پشتیبانی</string>
     <string name="channel_support_desc">خبر دادن وقتی پشتیبانی یا دستیار به پیام شما جواب داد</string>
+    <string name="channel_news">اخبار و اطلاعیه‌ها</string>
+    <string name="channel_news_desc">خبر دادن وقتی اطلاعیهٔ تازه‌ای از اعلام بار ویژه منتشر می‌شود</string>
 </resources>
