@@ -103,7 +103,7 @@ object Notifications {
             info.nearbyCount == null -> "در حال گرفتن تعداد بارها…"
             info.nearbyCount == 0 -> "فعلاً باری در اطراف شما نیست"
             else -> "${info.nearbyCount.fa()} بار در اطراف شما" +
-                    if (info.newCount > 0) " (${info.newCount.fa()} جدید)" else ""
+                    (info.destCount?.let { "، ${it.fa()} به مقصد شما" } ?: if (info.newCount > 0) " (${info.newCount.fa()} جدید)" else "")
         }
         val sub = if (!info.subscriptionActive) "اشتراک تمام شده؛ برای دیدن شمارهٔ صاحب بار شارژ کنید" else null
 
@@ -125,12 +125,15 @@ object Notifications {
 
     /** اعلان صدادار وقتی بار تازه‌ای در اطراف اعلام شد. */
     @SuppressLint("MissingPermission") // با canPost بررسی می‌شود
-    fun showNewCargo(context: Context, newCount: Int, nearbyCount: Int) {
+    fun showNewCargo(context: Context, newCount: Int, nearbyCount: Int, toDestination: Boolean = false) {
         if (!canPost(context)) return
         val n = NotificationCompat.Builder(context, CHANNEL_NEW_CARGO)
             .setSmallIcon(R.drawable.ic_truck)
-            .setContentTitle("${newCount.fa()} بار جدید نزدیک شما")
-            .setContentText("در مجموع ${nearbyCount.fa()} بار در ۱۰۰ کیلومتری شما. برای دیدن بزنید.")
+            .setContentTitle(if (toDestination) "🎯 ${newCount.fa()} بار جدید به مقصد شما" else "${newCount.fa()} بار جدید نزدیک شما")
+            .setContentText(
+                if (toDestination) "در مجموع ${nearbyCount.fa()} بار از اطراف شما به مقصدهای انتخابی‌تان. برای دیدن بزنید."
+                else "در مجموع ${nearbyCount.fa()} بار در ۱۰۰ کیلومتری شما. برای دیدن بزنید."
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openCargosIntent(context, 4))

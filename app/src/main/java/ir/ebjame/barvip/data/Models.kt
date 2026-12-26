@@ -88,6 +88,11 @@ data class LocationResponse(
     @SerialName("support_last_reply_id") val supportLastReplyId: Long? = null,
     /** بزرگ‌ترین id اطلاعیهٔ قابل‌دیدن برای این راننده؛ null یعنی هیچ اطلاعیه‌ای نیست */
     @SerialName("news_last_id") val newsLastId: Long? = null,
+    /** مقصد دلخواه دارد؛ آن‌وقت اعلان بار تازه با dest_new_count است */
+    @SerialName("has_destinations") val hasDestinations: Boolean = false,
+    @SerialName("dest_count") val destCount: Int? = null,
+    @SerialName("dest_new_count") val destNewCount: Int? = null,
+    @SerialName("dest_max_cargo_id") val destMaxCargoId: Long? = null,
 )
 
 @Serializable
@@ -108,6 +113,8 @@ data class Cargo(
     val description: String? = null,                        // سرور شماره‌ها را با *** پوشانده
     /** تعداد شماره‌های بار (۰، ۱ یا بیشتر). خود شماره فقط با POST cargos/{id}/call گرفته می‌شود. */
     @SerialName("phone_count") val phoneCount: Int = 0,
+    /** مقصد این بار در یکی از مقصدهای دلخواه راننده است */
+    @SerialName("dest_match") val destMatch: Boolean = false,
 )
 
 @Serializable
@@ -128,7 +135,48 @@ data class CargoListResponse(
     val total: Int,
     @SerialName("subscription_active") val subscriptionActive: Boolean,
     @SerialName("max_cargo_id") val maxCargoId: Long? = null,
+    /** همهٔ بارهای اطراف (total در only_dest=true فقط بارهای به مقصد است) */
+    @SerialName("all_total") val allTotal: Int? = null,
+    @SerialName("has_destinations") val hasDestinations: Boolean = false,
+    @SerialName("dest_total") val destTotal: Int? = null,
 )
+
+// ---- مقصد دلخواه (بخش ۸٫۷) ----
+
+/** kind: city (lat/lon/radius_km) | province (code) */
+@Serializable
+data class Destination(
+    val kind: String,
+    val name: String,
+    val code: String? = null,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    @SerialName("radius_km") val radiusKm: Int? = null,
+)
+
+@Serializable
+data class DestinationList(
+    val max: Int = 3,
+    @SerialName("radius_options") val radiusOptions: List<Int> = listOf(50, 100, 150),
+    val items: List<Destination> = emptyList(),
+)
+
+@Serializable
+data class DestinationsUpdate(val items: List<Destination>)
+
+/** نتیجهٔ جست‌وجوی GET places */
+@Serializable
+data class Place(
+    val kind: String,
+    val name: String,
+    val code: String? = null,
+    val province: String? = null,
+    val lat: Double? = null,
+    val lon: Double? = null,
+)
+
+@Serializable
+data class PlaceList(val items: List<Place> = emptyList())
 
 @Serializable
 data class TrackingStatus(@SerialName("tracking_active") val trackingActive: Boolean)

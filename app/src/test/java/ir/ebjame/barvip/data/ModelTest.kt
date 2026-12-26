@@ -1,6 +1,8 @@
 package ir.ebjame.barvip.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -54,5 +56,16 @@ class ModelTest {
         assertEquals(8L, r.newsLastId)
         val n = AppJson.decodeFromString(LocationResponse.serializer(), """{"tracking_active":true,"nearby_count":1}""")
         assertNull(n.newsLastId)
+    }
+
+    @Test fun destinations_optionalFields() {
+        val r = AppJson.decodeFromString(LocationResponse.serializer(), """{"tracking_active":true,"nearby_count":4,"has_destinations":true,"dest_count":2,"dest_new_count":1,"dest_max_cargo_id":77}""")
+        assertTrue(r.hasDestinations); assertEquals(2, r.destCount); assertEquals(1, r.destNewCount); assertEquals(77L, r.destMaxCargoId)
+        val old = AppJson.decodeFromString(LocationResponse.serializer(), """{"tracking_active":true,"nearby_count":4}""")
+        assertFalse(old.hasDestinations); assertNull(old.destCount)
+        val c = AppJson.decodeFromString(CargoListResponse.serializer(), """{"total":0,"subscription_active":true,"items":[]}""")
+        assertFalse(c.hasDestinations); assertNull(c.allTotal)
+        val json = AppJson.encodeToString(DestinationsUpdate.serializer(), DestinationsUpdate(listOf(Destination("province", "استان فارس", code = "FRS"))))
+        assertTrue(json, json.contains("\"code\":\"FRS\"") && !json.contains("\"lat\""))
     }
 }

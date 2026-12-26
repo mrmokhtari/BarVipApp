@@ -163,16 +163,28 @@ class LocationTrackingService : LifecycleService() {
                         it.copy(
                             running = true, waitingForGps = false, error = null, stoppedReason = null,
                             nearbyCount = r.nearbyCount, newCount = r.newCount, maxCargoId = r.maxCargoId,
+                            destCount = if (r.hasDestinations) r.destCount ?: 0 else null,
                             lastSyncAt = System.currentTimeMillis(),
                             lat = loc.latitude, lon = loc.longitude,
                             subscriptionActive = r.subscriptionActive,
                         )
                     }
                     refreshNotification()
-                    val maxId = r.maxCargoId ?: 0L
-                    if (r.newCount > 0 && maxId > session.lastNotifiedCargoId) {
-                        session.lastNotifiedCargoId = maxId
-                        Notifications.showNewCargo(this, r.newCount, r.nearbyCount)
+                    session.hasDestinations = r.hasDestinations
+                    if (r.hasDestinations) {
+                        // مقصد دلخواه: اعلان فقط برای بارهایی که به مقصد راننده می‌روند
+                        val destMax = r.destMaxCargoId ?: 0L
+                        val destNew = r.destNewCount ?: 0
+                        if (destNew > 0 && destMax > session.lastNotifiedCargoId) {
+                            session.lastNotifiedCargoId = destMax
+                            Notifications.showNewCargo(this, destNew, r.destCount ?: destNew, toDestination = true)
+                        }
+                    } else {
+                        val maxId = r.maxCargoId ?: 0L
+                        if (r.newCount > 0 && maxId > session.lastNotifiedCargoId) {
+                            session.lastNotifiedCargoId = maxId
+                            Notifications.showNewCargo(this, r.newCount, r.nearbyCount)
+                        }
                     }
                     // پاسخ پشتیبانی: بار اول فقط ذخیره، بعد از آن اگر بزرگ‌تر بود اعلان در کانال «پشتیبانی»
                     val support = supportReplyDecision(session.supportLastReplyId, r.supportLastReplyId)

@@ -87,7 +87,12 @@ class FakeApiService : ApiService {
         me = me.copy(trackingActive = true)
         val near = nearby(body.lat, body.lon)
         val since = body.sinceId ?: Long.MAX_VALUE
+        val destHit = near.filter { destMatch(it.c) }
         return LocationResponse(
+            hasDestinations = demoDest.isNotEmpty(),
+            destCount = if (demoDest.isEmpty()) null else destHit.size,
+            destNewCount = if (demoDest.isEmpty()) null else destHit.count { it.c.id > since },
+            destMaxCargoId = destHit.maxOfOrNull { it.c.id },
             trackingActive = true,
             nearbyCount = near.size,
             newCount = near.count { it.c.id > since },
@@ -100,12 +105,44 @@ class FakeApiService : ApiService {
         )
     }
 
-    override suspend fun cargos(lat: Double?, lon: Double?, radiusKm: Int?): CargoListResponse {
+    override suspend fun cargos(lat: Double?, lon: Double?, radiusKm: Int?, onlyDest: Boolean?): CargoListResponse {
         delay(500)
         val la = lat ?: lastLat
         val lo = lon ?: lastLon
         if (la == null || lo == null) throw apiError(409, "no_location", "اول دریافت بار را شروع کنید تا لوکیشن شما ثبت شود.")
-        return cargoList(la, lo, radiusKm ?: 100)
+        val all = cargoList(la, lo, radiusKm ?: 100)
+        val marked = all.items.map { it.copy(destMatch = destMatch(it)) }
+        val has = demoDest.isNotEmpty()
+        val destN = marked.count { it.destMatch }
+        val shown = if (onlyDest == true && has) marked.filter { it.destMatch } else marked
+        return all.copy(items = shown, total = shown.size, allTotal = marked.size, hasDestinations = has, destTotal = if (has) destN else null)
+    }
+
+    // ---- مقصد دلخواه (نمایشی: مقصد شهر با نام، استان با «استان») ----
+    private var demoDest = listOf<Destination>()
+    private val demoProvinces = mapOf("THR" to "تهران", "KHR" to "خراسان رضوی", "ESF" to "اصفهان", "FRS" to "فارس", "GLN" to "گیلان")
+    private val provinceOfCity = mapOf("تهران" to "THR", "کرج" to "THR", "مشهد" to "KHR", "اصفهان" to "ESF", "کاشان" to "ESF", "شیراز" to "FRS", "رشت" to "GLN")
+    private fun destMatch(c: Cargo) = demoDest.any { d ->
+        if (d.kind == "province") provinceOfCity[c.toPlace] == d.code else c.toPlace == d.name
+    }
+
+    override suspend fun destinations(): DestinationList { delay(200); return DestinationList(items = demoDest) }
+
+    override suspend fun setDestinations(body: DestinationsUpdate): DestinationList {
+        delay(300)
+        if (body.items.size > 3) throw apiError(400, "too_many", "حداکثر ۳ مقصد می‌شود انتخاب کرد.")
+        demoDest = body.items.map { if (it.kind == "province") it.copy(name = "استان " + (demoProvinces[it.code] ?: "")) else it }
+        return DestinationList(items = demoDest)
+    }
+
+    override suspend fun places(q: String?): PlaceList {
+        delay(200)
+        val n = q?.trim().orEmpty()
+        val provs = if (n.isEmpty()) emptyList() else demoProvinces.filter { it.value.contains(n) }
+            .map { Place("province", "استان " + it.value, code = it.key, province = it.value) }
+        val cities = places.filter { n.isEmpty() || it.contains(n) }.take(15)
+            .map { Place("city", it, province = demoProvinces[provinceOfCity[it]] ?: "", lat = 35.0, lon = 51.0) }
+        return PlaceList(provs + cities)
     }
 
     private fun cargoList(lat: Double, lon: Double, radiusKm: Int): CargoListResponse {

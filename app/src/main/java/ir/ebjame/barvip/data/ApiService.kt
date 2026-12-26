@@ -38,7 +38,19 @@ interface ApiService {
         @Query("lat") lat: Double?,          // null → سرور آخرین لوکیشن گزارش‌شده را استفاده می‌کند
         @Query("lon") lon: Double?,
         @Query("radius") radiusKm: Int?,
+        /** true: فقط بارهایی که به مقصد دلخواه راننده می‌روند */
+        @Query("only_dest") onlyDest: Boolean? = null,
     ): CargoListResponse
+
+    // ---- مقصد دلخواه ----
+    @GET("destinations")
+    suspend fun destinations(): DestinationList
+
+    @PUT("destinations")
+    suspend fun setDestinations(@Body body: DestinationsUpdate): DestinationList
+
+    @GET("places")
+    suspend fun places(@Query("q") q: String?): PlaceList
 
     @POST("cargos/stop")
     suspend fun stopTracking(): TrackingStatus

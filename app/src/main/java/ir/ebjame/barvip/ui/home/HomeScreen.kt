@@ -77,6 +77,7 @@ fun HomeScreen(
     onChangeVehicle: () -> Unit,
     onOpenSupport: () -> Unit,
     onOpenNews: () -> Unit = {},
+    onOpenDestinations: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val repo = context.repository
@@ -168,6 +169,7 @@ fun HomeScreen(
                     DropdownMenuItem(text = { Text("دعوت دوستان و پورسانت") }, onClick = { menu = false; onOpenReferrals() })
                     DropdownMenuItem(text = { Text("پشتیبانی") }, onClick = { menu = false; onOpenSupport() })
                     DropdownMenuItem(text = { Text(if (newsUnread) "اخبار و اطلاعیه‌ها ●" else "اخبار و اطلاعیه‌ها") }, onClick = { menu = false; onOpenNews() })
+                    DropdownMenuItem(text = { Text("🎯 مقصد دلخواه") }, onClick = { menu = false; onOpenDestinations() })
                     DropdownMenuItem(text = { Text("تغییر نوع وسیله") }, onClick = { menu = false; onChangeVehicle() })
                     DropdownMenuItem(text = { Text("خروج از حساب") }, onClick = {
                         menu = false

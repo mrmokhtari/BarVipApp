@@ -2,6 +2,8 @@ package ir.ebjame.barvip.qa
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import ir.ebjame.barvip.data.ApiService
+import ir.ebjame.barvip.data.Destination
+import ir.ebjame.barvip.data.DestinationsUpdate
 import ir.ebjame.barvip.data.LocationReport
 import ir.ebjame.barvip.data.MSG_UNAVAILABLE
 import ir.ebjame.barvip.data.Network
@@ -331,6 +333,34 @@ class ApiR8Test {
         val req = take()
         assertEquals("POST", req.method); assertEquals("/app-api/v1/news/6/signup", req.path)
         assertTrue(r.signedUp); assertFalse(r.already); assertEquals("ثبت شد", r.message)
+    }
+
+    @Test fun destinations_getPutPlacesCargos() = runBlocking<Unit> {
+        server.enqueue(ok("""{"max":3,"radius_options":[50,100,150],"items":[
+            {"kind":"city","name":"مشهد","code":null,"lat":36.3,"lon":59.6,"radius_km":100},
+            {"kind":"province","name":"استان فارس","code":"FRS","lat":null,"lon":null,"radius_km":null}]}"""))
+        val d = api.destinations()
+        assertEquals("/app-api/v1/destinations", take().path)
+        assertEquals(2, d.items.size); assertEquals(100, d.items[0].radiusKm); assertEquals("FRS", d.items[1].code)
+
+        server.enqueue(ok("""{"max":3,"radius_options":[50,100,150],"items":[]}"""))
+        api.setDestinations(DestinationsUpdate(listOf(Destination("city", "قم", lat = 34.6, lon = 50.9, radiusKm = 50))))
+        val put = take()
+        assertEquals("PUT", put.method); assertEquals("/app-api/v1/destinations", put.path)
+        val body = put.body.readUtf8()
+        assertTrue(body, body.contains("\"radius_km\":50") && body.contains("\"kind\":\"city\""))
+
+        server.enqueue(ok("""{"items":[{"kind":"province","code":"KHR","name":"استان خراسان رضوی","province":"خراسان رضوی","lat":null,"lon":null},
+            {"kind":"city","code":null,"name":"مشهد","province":"خراسان رضوی","lat":36.3,"lon":59.6}]}"""))
+        val p = api.places("مشهد")
+        assertTrue(take().path!!.startsWith("/app-api/v1/places?q="))
+        assertEquals("province", p.items[0].kind); assertEquals(59.6, p.items[1].lon!!, 0.001)
+
+        server.enqueue(ok("""{"total":1,"all_total":5,"has_destinations":true,"dest_total":1,"subscription_active":true,"max_cargo_id":9,
+            "items":[{"id":9,"created_at":1798000000,"dest_match":true}]}"""))
+        val c = api.cargos(null, null, 100, true)
+        assertEquals("/app-api/v1/cargos?radius=100&only_dest=true", take().path)
+        assertTrue(c.hasDestinations); assertEquals(5, c.allTotal); assertTrue(c.items[0].destMatch)
     }
 
     @Test fun errorBodies() = runBlocking<Unit> {

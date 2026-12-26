@@ -107,7 +107,15 @@ data class CargoUi(
     val fraud: FraudSheet? = null,
     /** بعد از ارسال گزارش، همان گفتگو باز شود */
     val openChat: Long? = null,
+    /** مقصد دلخواه دارد: دو تب «به مقصد من» (۰) و «همه بارها» (۱) */
+    val hasDest: Boolean = false,
+    val tab: Int = 0,
+    val destTotal: Int? = null,
+    val allTotal: Int? = null,
 )
+
+const val TAB_DEST = 0
+const val TAB_ALL = 1
 
 data class FraudSheet(val cargo: Cargo, val index: Int, val sending: Boolean = false, val error: String? = null)
 
@@ -132,8 +140,29 @@ class CargoViewModel(private val repo: Repository, dial: (String) -> Unit) : Vie
     private var shownMaxId: Long? = null
     private var waitingForStartReport = false
     private val announcerCache = mutableMapOf<Long, Announcer>()
+    private var seenDestVersion = repo.destVersion.value
 
-    init { load(first = true) }
+    init {
+        val has = repo.session.hasDestinations
+        ui.update { it.copy(hasDest = has, tab = if (has) TAB_DEST else TAB_ALL) }
+        load(first = true)
+    }
+
+    /** برگشت از صفحهٔ «مقصد دلخواه»: اگر مقصدها عوض شده، از تب «به مقصد من» دوباره گرفته شود. */
+    fun onResume() {
+        val v = repo.destVersion.value
+        if (v == seenDestVersion) return
+        seenDestVersion = v
+        val has = repo.session.hasDestinations
+        ui.update { it.copy(hasDest = has, tab = if (has) TAB_DEST else TAB_ALL) }
+        load(first = true)
+    }
+
+    fun selectTab(t: Int) {
+        if (t == ui.value.tab) return
+        ui.update { it.copy(tab = t) }
+        load(first = true)
+    }
 
     /** سقف سرور ۶۰ بار در ساعت است: تازه‌سازی خودکار فقط وقتی new_count بار تازه خبر داده، و حداقل هر ۶۰ ثانیه. */
     fun onTrackingUpdate(maxCargoId: Long?, newCount: Int) {
@@ -160,14 +189,23 @@ class CargoViewModel(private val repo: Repository, dial: (String) -> Unit) : Vie
         ui.update { if (first) it.copy(loading = true, error = null) else it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
             // بدون مختصات: سرور اطراف آخرین موقعیت گزارش‌شدهٔ خود حساب را می‌دهد
-            repo.cargos()
+            val st = ui.value
+            val onlyDest = st.hasDest && st.tab == TAB_DEST
+            repo.cargos(onlyDest)
                 .onSuccess { r ->
+                    // سرور مقصد دارد ولی اپ خبر نداشت (مثلاً نصب دوباره): به تب «به مقصد من» برود
+                    if (r.hasDestinations && !st.hasDest) {
+                        ui.update { it.copy(hasDest = true, tab = TAB_DEST) }
+                        load(first = true); return@onSuccess
+                    }
                     shownMaxId = r.maxCargoId
-                    TrackingState.update { it.copy(newCount = 0, nearbyCount = r.total) }
+                    TrackingState.update { it.copy(newCount = 0, nearbyCount = r.allTotal ?: r.total, destCount = r.destTotal) }
                     ui.update {
                         it.copy(
                             loading = false, refreshing = false, noLocation = false, mismatch = null, error = null,
                             items = r.items, total = r.total, subscriptionActive = r.subscriptionActive,
+                            hasDest = r.hasDestinations, tab = if (r.hasDestinations) it.tab else TAB_ALL,
+                            destTotal = r.destTotal, allTotal = r.allTotal ?: r.total,
                         )
                     }
                 }
@@ -266,6 +304,7 @@ fun CargoListScreen(
     onOpenPlans: () -> Unit,
     onOpenSupport: () -> Unit,
     onOpenChat: (Long) -> Unit,
+    onOpenDestinations: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val vm: CargoViewModel = viewModel(factory = viewModelFactory {
@@ -281,6 +320,10 @@ fun CargoListScreen(
     LaunchedEffect(tracking.maxCargoId) { vm.onTrackingUpdate(tracking.maxCargoId, tracking.newCount) }
     LaunchedEffect(tracking.lastSyncAt) { if (tracking.lastSyncAt != null) vm.onReported() }
     LaunchedEffect(s.openChat) { s.openChat?.let { vm.chatOpened(); onOpenChat(it) } }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        vm.onResume()
+        onPauseOrDispose { }
+    }
 
     /** «شروع دریافت بار»: همان POST location با start=true؛ بعد از اولین پاسخ فهرست دوباره گرفته می‌شود. */
     fun startTracking() {
@@ -295,12 +338,27 @@ fun CargoListScreen(
     Scaffold(
         topBar = {
             BarTopBar(
-                title = if (s.loading) "بارهای اطراف" else "بارهای اطراف (${s.total.fa()})",
+                title = if (s.loading) "بارهای اطراف" else "بارهای اطراف (${(s.allTotal ?: s.total).fa()})",
                 onBack = onBack,
-                actions = { IconButton(onClick = { vm.load() }) { Icon(Icons.Filled.Refresh, "تازه کردن") } },
+                actions = {
+                    TextButton(onClick = onOpenDestinations) { Text("🎯 مقصد", fontWeight = FontWeight.Bold) }
+                    IconButton(onClick = { vm.load() }) { Icon(Icons.Filled.Refresh, "تازه کردن") }
+                },
             )
         },
-    ) { pad ->
+    ) { outerPad ->
+      Column(Modifier.fillMaxSize().padding(outerPad)) {
+        if (s.hasDest) androidx.compose.material3.TabRow(selectedTabIndex = s.tab) {
+            androidx.compose.material3.Tab(
+                selected = s.tab == TAB_DEST, onClick = { vm.selectTab(TAB_DEST) },
+                text = { Text("🎯 به مقصد من" + (s.destTotal?.let { " (${it.fa()})" } ?: ""), fontWeight = FontWeight.Bold) },
+            )
+            androidx.compose.material3.Tab(
+                selected = s.tab == TAB_ALL, onClick = { vm.selectTab(TAB_ALL) },
+                text = { Text("همه بارها" + (s.allTotal?.let { " (${it.fa()})" } ?: ""), fontWeight = FontWeight.Bold) },
+            )
+        }
+        val pad = PaddingValues(0.dp)
         when {
             s.loading -> LoadingBox(Modifier.padding(pad))
             s.mismatch != null || s.noLocation -> Column(
@@ -334,8 +392,34 @@ fun CargoListScreen(
                             }
                         }
                     }
+                    if (!s.hasDest) item {
+                        // معرفی «مقصد دلخواه» برای کسی که هنوز انتخاب نکرده
+                        Card(
+                            Modifier.fillMaxWidth().clickable(onClick = onOpenDestinations),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F0FE), contentColor = Ink),
+                        ) {
+                            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("🎯 مقصد دلخواه: شهر یا استانی که می‌خواهید بروید را انتخاب کنید تا بارهای همان مسیر جدا بیاید.", Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                TextButton(onClick = onOpenDestinations) { Text("انتخاب", fontWeight = FontWeight.Bold) }
+                            }
+                        }
+                    }
                     if (s.items.isEmpty()) item {
-                        Text(
+                        if (s.hasDest && s.tab == TAB_DEST) Column(
+                            Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                "فعلاً باری از اطراف شما به مقصدهای انتخابی‌تان نیست. بار تازه به این مقصدها که بیاید خبرتان می‌کنیم.",
+                                textAlign = TextAlign.Center,
+                            )
+                            if ((s.allTotal ?: 0) > 0) OutlinedButton(onClick = { vm.selectTab(TAB_ALL) }) {
+                                Text("دیدن همهٔ بارها (${(s.allTotal ?: 0).fa()})")
+                            }
+                            TextButton(onClick = onOpenDestinations) { Text("تغییر مقصدها") }
+                        } else Text(
                             "فعلاً باری در ۱۰۰ کیلومتری شما برای این نوع وسیله نیست. بار جدید که بیاید خبرتان می‌کنیم.",
                             Modifier.fillMaxWidth().padding(32.dp), textAlign = TextAlign.Center,
                         )
@@ -343,6 +427,7 @@ fun CargoListScreen(
                     items(s.items, key = { it.id }) { c ->
                         CargoCard(
                             c,
+                            showDestBadge = s.hasDest && s.tab == TAB_ALL && c.destMatch,
                             subscriptionActive = s.subscriptionActive,
                             calling = s.calling,
                             callsLeftToday = s.callsLeftToday,
@@ -355,6 +440,7 @@ fun CargoListScreen(
                 }
             }
         }
+      }
     }
 
     s.callDialog?.let { d ->
@@ -412,6 +498,7 @@ private val CallGreen = Color(0xFF2E7D32)
 @Composable
 private fun CargoCard(
     c: Cargo,
+    showDestBadge: Boolean,
     subscriptionActive: Boolean,
     calling: Pair<Long, Int>?,
     callsLeftToday: Int?,
@@ -439,6 +526,11 @@ private fun CargoCard(
                         color = badgeInk, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.weight(1f),
+                    )
+                    if (showDestBadge) Text(
+                        "🎯 به مقصد شما",
+                        color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.background(Color(0xFF1565C0), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                     if (!c.verified) TextButton(onClick = onOpenAnnouncer) {
                         Text("سابقهٔ اعلام‌کننده", color = badgeInk, fontWeight = FontWeight.Bold)

@@ -363,6 +363,36 @@
 - قاعدهٔ اعلان مثل `support_last_reply_id` است: بار اول فقط ذخیره شود؛ اگر بعداً بزرگ‌تر شد، اعلان «📢 اطلاعیهٔ تازه» بدهید.
 - صفحهٔ اصلی وقتی `last_id` از آخرین اطلاعیهٔ دیده‌شده بزرگ‌تر است، علامت «جدید» نشان می‌دهد.
 
+## ۸٫۷. مقصد دلخواه
+
+مبدأ همیشه موقعیت خود راننده است (همان ۱۰۰ کیلومتر اطراف). راننده می‌تواند تا ۳ مقصد انتخاب کند: شهر با شعاع ۵۰، ۱۰۰ یا ۱۵۰ کیلومتر، یا یک استان. باری «به مقصد من» است که مختصات مقصدش (TOLAT/TOLON) در یکی از این محدوده‌ها باشد. مرز استان‌ها از geoBoundaries (IRN ADM1، مجوز باز) است.
+
+### `GET places?q=`
+- جست‌وجوی شهر و استان برای افزودن مقصد. `q` خالی = پرتکرارترین مقصدها.
+```json
+{ "items": [ { "kind": "province", "code": "KHR", "name": "استان خراسان رضوی", "province": "خراسان رضوی", "lat": null, "lon": null },
+             { "kind": "city", "code": null, "name": "مشهد", "province": "خراسان رضوی", "lat": 36.30, "lon": 59.60 } ] }
+```
+
+### `GET destinations` و `PUT destinations`
+```json
+{ "max": 3, "radius_options": [50, 100, 150],
+  "items": [ { "kind": "city", "name": "مشهد", "code": null, "lat": 36.30, "lon": 59.60, "radius_km": 100 },
+             { "kind": "province", "name": "استان فارس", "code": "FRS", "lat": null, "lon": null, "radius_km": null } ] }
+```
+- `PUT` بدنهٔ `{ "items": [...] }` می‌گیرد و کل فهرست را جایگزین می‌کند. فهرست خالی یعنی حذف همه.
+- شهر: `kind`، `name`، `lat`، `lon` (از نتیجهٔ `places`) و `radius_km`. استان: `kind` و `code`.
+- خطاها: 400 `too_many`، `invalid_destination`، `invalid_radius`.
+
+### `GET cargos?only_dest=true`
+- فقط بارهایی که به مقصد دلخواه می‌روند (تب «به مقصد من»). بدون مقصد، همان فهرست همیشگی.
+- فیلدهای تازه: `has_destinations`، `dest_total` (تعداد به مقصد)، `all_total` (همهٔ بارهای اطراف). با `only_dest=true`، `total` همان `dest_total` است.
+- هر بار `dest_match` دارد: در تب «همه بارها» برچسب «🎯 به مقصد شما».
+
+### اعلان
+- پاسخ `POST location`: `has_destinations`، `dest_count`، `dest_new_count`، `dest_max_cargo_id`.
+- وقتی `has_destinations` درست است، اعلان «بار جدید» فقط با `dest_new_count` و `dest_max_cargo_id` داده می‌شود.
+
 ## ۹. سقف‌ها (خلاصه)
 
 | مسیر | سقف |

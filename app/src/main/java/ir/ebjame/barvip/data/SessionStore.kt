@@ -84,6 +84,11 @@ class SessionStore(context: Context) : TokenStore {
         set(v) = prefs.edit { putLong(K_MAX_ID, v) }
 
     /** بزرگ‌ترین max_cargo_id که برایش اعلان «بار جدید» داده شده تا اعلان تکراری نرود. */
+    /** مقصد دلخواه دارد (تب پیش‌فرض فهرست بار «به مقصد من» است) */
+    var hasDestinations: Boolean
+        get() = prefs.getBoolean(K_HAS_DEST, false)
+        set(v) = prefs.edit { putBoolean(K_HAS_DEST, v) }
+
     var lastNotifiedCargoId: Long
         get() = prefs.getLong(K_NOTIFIED, 0L)
         set(v) = prefs.edit { putLong(K_NOTIFIED, v) }
@@ -147,6 +152,7 @@ class SessionStore(context: Context) : TokenStore {
         const val K_TRACKING = "tracking_wanted"
         const val K_MAX_ID = "last_max_cargo_id"
         const val K_NOTIFIED = "last_notified_cargo"
+        const val K_HAS_DEST = "has_destinations"
         const val K_PAY_BASE = "pending_payment_baseline"
         const val K_PAY_AT = "pending_payment_at"
         const val K_LOGOUT_REASON = "logout_reason"

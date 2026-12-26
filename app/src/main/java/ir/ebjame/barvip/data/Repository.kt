@@ -34,6 +34,8 @@ data class TrackingInfo(
     /** وقتی سرور یا خطای no_vehicle ردیابی را بسته، دلیلش برای نمایش «متوقف». */
     val stoppedReason: String? = null,
     val maxCargoId: Long? = null,
+    /** مقصد دلخواه: تعداد بارهای اطراف که به مقصد راننده می‌روند؛ null = مقصدی انتخاب نشده */
+    val destCount: Int? = null,
 )
 
 object TrackingState {
@@ -64,6 +66,10 @@ class Repository(
     val welcome: StateFlow<Int?> = _welcome.asStateFlow()
     fun dismissWelcome() { _welcome.value = null }
     private val paymentMutex = Mutex()
+
+    /** با هر تغییر مقصد دلخواه یکی زیاد می‌شود تا فهرست بار دوباره گرفته شود. */
+    private val _destVersion = MutableStateFlow(0)
+    val destVersion: StateFlow<Int> = _destVersion.asStateFlow()
 
     suspend fun requestOtp(phone: String) = apiCall { api.requestOtp(OtpRequest(phone)) }
 
@@ -101,9 +107,22 @@ class Repository(
      * فهرست بار فقط اطراف موقعیت خود حساب: مختصات فرستاده نمی‌شود و سرور آخرین موقعیت
      * گزارش‌شدهٔ حساب (اپ یا ربات) را استفاده می‌کند؛ پس location_mismatch پیش نمی‌آید.
      */
-    suspend fun cargos() = apiCall {
-        api.cargos(null, null, BuildConfig.SEARCH_RADIUS_KM)
+    suspend fun cargos(onlyDest: Boolean = false) = apiCall {
+        api.cargos(null, null, BuildConfig.SEARCH_RADIUS_KM, if (onlyDest) true else null)
+            .also { session.hasDestinations = it.hasDestinations }
     }
+
+    // ---- مقصد دلخواه ----
+    suspend fun destinations() = apiCall { api.destinations().also { session.hasDestinations = it.items.isNotEmpty() } }
+
+    suspend fun setDestinations(items: List<Destination>) = apiCall {
+        api.setDestinations(DestinationsUpdate(items)).also {
+            session.hasDestinations = it.items.isNotEmpty()
+            _destVersion.update { v -> v + 1 }
+        }
+    }
+
+    suspend fun places(q: String) = apiCall { api.places(q.ifBlank { null }) }
 
     /** هر زدن دکمهٔ تماس یک درخواست تازه است؛ شماره جایی ذخیره نمی‌شود. */
     suspend fun callNumber(cargoId: Long, index: Int) = apiCall { api.call(cargoId, CallRequest(index)) }

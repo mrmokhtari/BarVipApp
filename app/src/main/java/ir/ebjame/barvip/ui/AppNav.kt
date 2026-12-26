@@ -50,6 +50,7 @@ import ir.ebjame.barvip.ui.cargo.CargoListScreen
 import ir.ebjame.barvip.ui.home.HomeScreen
 import ir.ebjame.barvip.ui.login.LoginScreen
 import ir.ebjame.barvip.ui.news.NewsScreen
+import ir.ebjame.barvip.ui.destination.DestinationScreen
 import ir.ebjame.barvip.ui.plans.PlansScreen
 import ir.ebjame.barvip.ui.referral.ReferralScreen
 import ir.ebjame.barvip.ui.vehicle.VehicleScreen
@@ -149,6 +150,7 @@ object Routes {
     const val SUPPORT = "support"
     const val SUPPORT_CHAT = "support/{id}"
     const val NEWS = "news"
+    const val DESTINATIONS = "destinations"
     fun supportChat(id: Long) = "support/$id"
 }
 
@@ -265,7 +267,11 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
                 onChangeVehicle = { nav.navigate(Routes.VEHICLE) },
                 onOpenSupport = { nav.navigate(Routes.SUPPORT) { launchSingleTop = true } },
                 onOpenNews = { nav.navigate(Routes.NEWS) { launchSingleTop = true } },
+                onOpenDestinations = { nav.navigate(Routes.DESTINATIONS) { launchSingleTop = true } },
             )
+        }
+        composable(Routes.DESTINATIONS) {
+            DestinationScreen(onBack = { nav.popBackStack() })
         }
         composable(Routes.NEWS) {
             NewsScreen(onBack = { nav.popBackStack() })
@@ -279,6 +285,7 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
                 onOpenPlans = { nav.navigate(Routes.PLANS) },
                 onOpenSupport = { nav.navigate(Routes.SUPPORT) { launchSingleTop = true } },
                 onOpenChat = { id -> nav.navigate(Routes.supportChat(id)) },
+                onOpenDestinations = { nav.navigate(Routes.DESTINATIONS) { launchSingleTop = true } },
             )
         }
         composable(Routes.PLANS) {
