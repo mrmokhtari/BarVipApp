@@ -1,0 +1,155 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preProdDebugBuild UP-TO-DATE
+> Task :app:generateProdDebugBuildConfig
+> Task :app:checkProdDebugAarMetadata
+> Task :app:generateProdDebugResValues
+> Task :app:mapProdDebugSourceSetPaths
+> Task :app:generateProdDebugResources
+> Task :app:packageProdDebugResources
+> Task :app:createProdDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksProdDebug
+> Task :app:mergeProdDebugResources
+> Task :app:parseProdDebugLocalResources
+> Task :app:processProdDebugMainManifest
+> Task :app:processProdDebugManifest
+> Task :app:preProdDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileProdDebug
+> Task :app:processProdDebugManifestForPackage
+> Task :app:preDemoDebugBuild UP-TO-DATE
+> Task :app:javaPreCompileProdDebugUnitTest
+> Task :app:mergeDemoDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDemoDebugBuildConfig
+> Task :app:checkDemoDebugAarMetadata
+> Task :app:generateDemoDebugResValues
+> Task :app:mapDemoDebugSourceSetPaths
+> Task :app:generateDemoDebugResources
+> Task :app:processProdDebugResources
+> Task :app:mergeDemoDebugResources
+> Task :app:packageDemoDebugResources
+> Task :app:createDemoDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDemoDebug
+> Task :app:parseDemoDebugLocalResources
+> Task :app:processDemoDebugMainManifest
+> Task :app:processDemoDebugManifest
+> Task :app:processDemoDebugManifestForPackage
+> Task :app:javaPreCompileDemoDebug
+> Task :app:mergeDemoDebugShaders
+> Task :app:compileDemoDebugShaders NO-SOURCE
+> Task :app:generateDemoDebugAssets UP-TO-DATE
+> Task :app:mergeDemoDebugAssets
+> Task :app:compressDemoDebugAssets
+> Task :app:desugarDemoDebugFileDependencies
+> Task :app:processDemoDebugResources
+> Task :app:checkDemoDebugDuplicateClasses
+> Task :app:mergeLibDexDemoDebug
+> Task :app:mergeDemoDebugJniLibFolders
+> Task :app:mergeDemoDebugNativeLibs
+
+> Task :app:stripDemoDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:mergeExtDexDemoDebug
+> Task :app:validateSigningDemoDebug
+> Task :app:writeDemoDebugAppMetadata
+> Task :app:writeDemoDebugSigningConfigVersions
+> Task :app:mergeProdDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeProdDebugShaders
+> Task :app:compileProdDebugShaders NO-SOURCE
+> Task :app:generateProdDebugAssets UP-TO-DATE
+> Task :app:mergeProdDebugAssets
+> Task :app:compressProdDebugAssets
+> Task :app:desugarProdDebugFileDependencies
+> Task :app:mergeProdDebugJniLibFolders
+> Task :app:checkProdDebugDuplicateClasses
+> Task :app:mergeProdDebugNativeLibs
+> Task :app:mergeLibDexProdDebug
+> Task :app:compileProdDebugKotlin
+> Task :app:compileDemoDebugKotlin
+
+> Task :app:stripProdDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningProdDebug
+> Task :app:writeProdDebugAppMetadata
+> Task :app:writeProdDebugSigningConfigVersions
+> Task :app:preBazaarDebugBuild UP-TO-DATE
+> Task :app:mergeBazaarDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateBazaarDebugBuildConfig
+> Task :app:mergeExtDexProdDebug
+> Task :app:checkBazaarDebugAarMetadata
+> Task :app:generateBazaarDebugResValues
+> Task :app:mapBazaarDebugSourceSetPaths
+> Task :app:generateBazaarDebugResources
+> Task :app:packageBazaarDebugResources
+> Task :app:parseBazaarDebugLocalResources
+> Task :app:createBazaarDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksBazaarDebug
+> Task :app:processBazaarDebugMainManifest
+> Task :app:processBazaarDebugManifest
+> Task :app:processBazaarDebugManifestForPackage
+> Task :app:javaPreCompileBazaarDebug
+> Task :app:mergeBazaarDebugShaders
+> Task :app:compileBazaarDebugShaders NO-SOURCE
+> Task :app:generateBazaarDebugAssets UP-TO-DATE
+> Task :app:mergeBazaarDebugAssets
+> Task :app:compressBazaarDebugAssets
+> Task :app:desugarBazaarDebugFileDependencies
+> Task :app:mergeBazaarDebugResources
+> Task :app:checkBazaarDebugDuplicateClasses
+> Task :app:processBazaarDebugResources
+> Task :app:mergeExtDexBazaarDebug
+> Task :app:mergeLibDexBazaarDebug
+> Task :app:mergeBazaarDebugJniLibFolders
+> Task :app:mergeBazaarDebugNativeLibs
+
+> Task :app:stripBazaarDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningBazaarDebug
+> Task :app:writeBazaarDebugAppMetadata
+> Task :app:writeBazaarDebugSigningConfigVersions
+> Task :app:compileProdDebugJavaWithJavac
+> Task :app:processProdDebugJavaRes
+> Task :app:bundleProdDebugClassesToRuntimeJar
+> Task :app:bundleProdDebugClassesToCompileJar
+> Task :app:compileDemoDebugJavaWithJavac
+> Task :app:compileBazaarDebugKotlin
+> Task :app:compileProdDebugUnitTestKotlin
+> Task :app:dexBuilderDemoDebug
+> Task :app:compileProdDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processProdDebugUnitTestJavaRes
+
+> Task :app:compileBazaarDebugKotlin
+w: file:///home/runner/work/BarVipApp/BarVipApp/app/src/bazaar/java/ir/ebjame/barvip/billing/BazaarClient.kt:48:17 Condition is always 'true'.
+
+> Task :app:testProdDebugUnitTest
+> Task :app:mergeDemoDebugGlobalSynthetics
+> Task :app:processDemoDebugJavaRes
+> Task :app:mergeProjectDexDemoDebug
+> Task :app:mergeDemoDebugJavaResource
+> Task :app:dexBuilderProdDebug
+> Task :app:mergeProdDebugGlobalSynthetics
+> Task :app:mergeProjectDexProdDebug
+> Task :app:compileBazaarDebugJavaWithJavac
+> Task :app:mergeProdDebugJavaResource
+> Task :app:dexBuilderBazaarDebug
+> Task :app:mergeBazaarDebugGlobalSynthetics
+> Task :app:processBazaarDebugJavaRes
+> Task :app:packageDemoDebug
+> Task :app:createDemoDebugApkListingFileRedirect
+> Task :app:assembleDemoDebug
+> Task :app:mergeProjectDexBazaarDebug
+> Task :app:packageProdDebug
+> Task :app:createProdDebugApkListingFileRedirect
+> Task :app:assembleProdDebug
+> Task :app:mergeBazaarDebugJavaResource
+> Task :app:packageBazaarDebug
+> Task :app:createBazaarDebugApkListingFileRedirect
+> Task :app:assembleBazaarDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798836837122.json
+
+BUILD SUCCESSFUL in 1m 52s
+117 actionable tasks: 117 executed

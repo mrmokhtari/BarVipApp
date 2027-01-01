@@ -1,0 +1,2 @@
+01-01 20:59:21.198  5511  5538 I TestRunner: started: support(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.286  5511  5538 I TestRunner: finished: support(ir.ebjame.barvip.qa.ApiR8Test)

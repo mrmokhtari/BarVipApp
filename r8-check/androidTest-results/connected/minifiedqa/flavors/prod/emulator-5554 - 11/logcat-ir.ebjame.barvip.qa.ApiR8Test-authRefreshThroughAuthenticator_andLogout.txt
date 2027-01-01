@@ -1,0 +1,2 @@
+01-01 20:59:21.538  5511  5538 I TestRunner: started: authRefreshThroughAuthenticator_andLogout(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.561  5511  5538 I TestRunner: finished: authRefreshThroughAuthenticator_andLogout(ir.ebjame.barvip.qa.ApiR8Test)

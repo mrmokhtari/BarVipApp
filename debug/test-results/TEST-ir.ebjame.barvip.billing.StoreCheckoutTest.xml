@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ir.ebjame.barvip.billing.StoreCheckoutTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2027-01-01T20:55:26" hostname="runnervmtxfie" time="1.216">
+  <properties/>
+  <testcase name="bazaarMissing_noServerCall" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.447"/>
+  <testcase name="leftoverPurchase_isFinishedBeforeNewOne" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.192"/>
+  <testcase name="canceledInBazaar_noVerify" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.306"/>
+  <testcase name="networkDrop_isRetryable" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.021"/>
+  <testcase name="invalidPurchase_notConsumed_andMessageShown" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.049"/>
+  <testcase name="plans_storeQuery_andSkuParsed" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.056"/>
+  <testcase name="serverDown_afterPurchase_keepsPurchaseUnconsumed_thenRecover" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.091"/>
+  <testcase name="happyPath_startPurchaseVerifyThenConsume" classname="ir.ebjame.barvip.billing.StoreCheckoutTest" time="0.048"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:58213/app-api/v1/payments/bazaar/verify (60-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58213/app-api/v1/payments/bazaar/verify (26ms, 61-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:58213/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58213/app-api/v1/payments/bazaar/start (1ms, 27-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:58213/app-api/v1/payments/bazaar/verify (72-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58213/app-api/v1/payments/bazaar/verify (0ms, 52-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:48837/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:48837/app-api/v1/payments/bazaar/start (1ms, 27-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:54533/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:54533/app-api/v1/payments/bazaar/start (1ms, 27-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:54533/app-api/v1/payments/bazaar/verify (72-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:54533/app-api/v1/payments/bazaar/verify (0ms, 0-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:54483/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:54483/app-api/v1/payments/bazaar/start (1ms, 27-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:54483/app-api/v1/payments/bazaar/verify (72-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 400 Client Error http://localhost:54483/app-api/v1/payments/bazaar/verify (0ms, 82-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:48583/app-api/v1/plans?store=bazaar
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:48583/app-api/v1/plans?store=bazaar (1ms, 96-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:48583/app-api/v1/plans
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:48583/app-api/v1/plans (0ms, 68-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:48019/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:48019/app-api/v1/payments/bazaar/start (1ms, 27-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:48019/app-api/v1/payments/bazaar/verify (72-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 503 Server Error http://localhost:48019/app-api/v1/payments/bazaar/verify (0ms, 70-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:48019/app-api/v1/payments/bazaar/verify (72-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:48019/app-api/v1/payments/bazaar/verify (0ms, 96-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:44471/app-api/v1/payments/bazaar/start (16-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:44471/app-api/v1/payments/bazaar/start (1ms, 42-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:44471/app-api/v1/payments/bazaar/verify (92-byte body)
+Jan 01, 2027 8:55:27 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:44471/app-api/v1/payments/bazaar/verify (0ms, 113-byte body)
+]]></system-err>
+</testsuite>

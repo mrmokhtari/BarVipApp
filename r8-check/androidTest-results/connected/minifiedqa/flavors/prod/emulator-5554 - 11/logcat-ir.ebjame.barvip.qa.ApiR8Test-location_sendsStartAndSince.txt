@@ -1,0 +1,2 @@
+01-01 20:59:21.493  5511  5538 I TestRunner: started: location_sendsStartAndSince(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.502  5511  5538 I TestRunner: finished: location_sendsStartAndSince(ir.ebjame.barvip.qa.ApiR8Test)

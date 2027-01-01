@@ -1,0 +1,2 @@
+01-01 20:59:21.309  5511  5538 I TestRunner: started: plansAndPayment(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.318  5511  5538 I TestRunner: finished: plansAndPayment(ir.ebjame.barvip.qa.ApiR8Test)

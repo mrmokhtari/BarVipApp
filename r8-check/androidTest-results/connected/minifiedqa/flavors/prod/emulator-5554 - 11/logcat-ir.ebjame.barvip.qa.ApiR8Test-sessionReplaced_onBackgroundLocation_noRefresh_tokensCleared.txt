@@ -1,0 +1,2 @@
+01-01 20:59:21.319  5511  5538 I TestRunner: started: sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.333  5511  5538 I TestRunner: finished: sessionReplaced_onBackgroundLocation_noRefresh_tokensCleared(ir.ebjame.barvip.qa.ApiR8Test)

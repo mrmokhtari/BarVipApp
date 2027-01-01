@@ -1,0 +1,2 @@
+01-01 20:59:21.288  5511  5538 I TestRunner: started: errorBodies(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.308  5511  5538 I TestRunner: finished: errorBodies(ir.ebjame.barvip.qa.ApiR8Test)

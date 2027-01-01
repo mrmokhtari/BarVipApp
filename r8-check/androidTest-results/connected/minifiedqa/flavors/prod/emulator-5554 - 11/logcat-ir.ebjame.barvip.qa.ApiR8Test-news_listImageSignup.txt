@@ -1,0 +1,2 @@
+01-01 20:59:21.389  5511  5538 I TestRunner: started: news_listImageSignup(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.460  5511  5538 I TestRunner: finished: news_listImageSignup(ir.ebjame.barvip.qa.ApiR8Test)

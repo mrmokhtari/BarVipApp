@@ -1,0 +1,2 @@
+01-01 20:59:21.349  5511  5538 I TestRunner: started: vehiclesAndUpdate(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.363  5511  5538 I TestRunner: finished: vehiclesAndUpdate(ir.ebjame.barvip.qa.ApiR8Test)

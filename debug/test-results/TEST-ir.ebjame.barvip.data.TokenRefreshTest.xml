@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ir.ebjame.barvip.data.TokenRefreshTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2027-01-01T20:55:30" hostname="runnervmtxfie" time="2.208">
+  <properties/>
+  <testcase name="sessionReplacedFromRefresh_clearsTokensWithMessage" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.059"/>
+  <testcase name="sessionReplaced_makesNoRefresh_andClearsTokens" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.005"/>
+  <testcase name="sessionReplaced_tenConcurrentRequests_stillNoRefresh" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.03"/>
+  <testcase name="coldStart_noAccessInMemory_tenConcurrentRequests_makeExactlyOneRefresh" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.364"/>
+  <testcase name="serviceOff_404WithoutBody_mapsToUnavailable" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.006"/>
+  <testcase name="plainUnauthorized_makesExactlyOneRefresh" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.358"/>
+  <testcase name="refreshServiceUnavailable_keepsTokens" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.66"/>
+  <testcase name="refreshUnauthorized_clearsSession" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.356"/>
+  <testcase name="expiredAccess_tenConcurrentRequests_makeExactlyOneRefresh" classname="ir.ebjame.barvip.data.TokenRefreshTest" time="0.368"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:57739/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:57739/app-api/v1/auth/refresh (1ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:57739/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:57739/app-api/v1/me (52ms, 56-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:60527/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:60527/app-api/v1/location (1ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:39623/app-api/v1/location (62-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (10ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (11ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (8ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (9ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (8ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (11ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (10ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (8ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (8ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:39623/app-api/v1/location (9ms, 98-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:58639/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/auth/refresh (305ms, 59-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (1ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (2ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58639/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (4ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (1ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (4ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (6ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (2ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (6ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (5ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58639/app-api/v1/me (6ms, 177-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:57315/app-api/v1/vehicles
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: <-- 404 Client Error http://localhost:57315/app-api/v1/vehicles (1ms, 0-byte body)
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:58265/app-api/v1/me
+Jan 01, 2027 8:55:30 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:58265/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58265/app-api/v1/auth/refresh (301ms, 59-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:58265/app-api/v1/me (354ms, 177-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:56169/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: <-- 503 Server Error http://localhost:56169/app-api/v1/auth/refresh (301ms, 0-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:56169/app-api/v1/me
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:56169/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: <-- 503 Server Error http://localhost:56169/app-api/v1/auth/refresh (300ms, 0-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:56169/app-api/v1/me (353ms, 56-byte body)
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34109/app-api/v1/me
+Jan 01, 2027 8:55:31 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:34109/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:34109/app-api/v1/auth/refresh (301ms, 0-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 401 Client Error http://localhost:34109/app-api/v1/me (353ms, 56-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> GET http://localhost:34127/app-api/v1/me
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: --> POST http://localhost:34127/app-api/v1/auth/refresh (22-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/auth/refresh (301ms, 59-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (359ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (353ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (358ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (357ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (356ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (357ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (358ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (360ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (362ms, 177-byte body)
+Jan 01, 2027 8:55:32 PM okhttp3.internal.platform.Platform log
+INFO: <-- 200 OK http://localhost:34127/app-api/v1/me (362ms, 177-byte body)
+]]></system-err>
+</testsuite>

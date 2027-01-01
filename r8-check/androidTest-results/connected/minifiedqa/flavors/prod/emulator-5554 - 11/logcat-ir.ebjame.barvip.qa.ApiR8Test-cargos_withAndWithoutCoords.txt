@@ -1,0 +1,2 @@
+01-01 20:59:21.148  5511  5538 I TestRunner: started: cargos_withAndWithoutCoords(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.180  5511  5538 I TestRunner: finished: cargos_withAndWithoutCoords(ir.ebjame.barvip.qa.ApiR8Test)

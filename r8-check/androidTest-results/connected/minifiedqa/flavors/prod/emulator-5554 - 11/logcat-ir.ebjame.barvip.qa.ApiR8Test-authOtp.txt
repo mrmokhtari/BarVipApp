@@ -1,0 +1,2 @@
+01-01 20:59:21.364  5511  5538 I TestRunner: started: authOtp(ir.ebjame.barvip.qa.ApiR8Test)
+01-01 20:59:21.374  5511  5538 I TestRunner: finished: authOtp(ir.ebjame.barvip.qa.ApiR8Test)
