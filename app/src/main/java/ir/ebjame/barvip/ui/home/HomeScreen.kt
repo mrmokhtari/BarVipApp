@@ -162,7 +162,7 @@ fun HomeScreen(
     }
     Scaffold(
         topBar = {
-            BarTopBar(if (BuildConfig.DEMO_MODE) "اعلام بار ویژه (نمایشی)" else "اعلام بار ویژه", actions = {
+            BarTopBar(if (BuildConfig.SHOW_DEMO_LABEL) "اعلام بار ویژه (نمایشی)" else "اعلام بار ویژه", actions = {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "منو") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("شارژ اشتراک") }, onClick = { menu = false; onOpenPlans() })

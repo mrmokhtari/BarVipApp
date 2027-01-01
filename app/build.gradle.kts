@@ -30,6 +30,7 @@ android {
         buildConfigField("String", "STORE", "\"site\"")
         buildConfigField("boolean", "SELF_UPDATE", "true")
         buildConfigField("String", "BAZAAR_RSA_KEY", "\"\"")
+        buildConfigField("boolean", "SHOW_DEMO_LABEL", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -60,7 +61,12 @@ android {
             applicationIdSuffix = ".demo"
             versionNameSuffix = "-demo"
             buildConfigField("boolean", "DEMO_MODE", "true")
-            resValue("string", "app_name", "اعلام بار ویژه (نمایشی)")
+            // -Pstoreshots: تصویرهای صفحهٔ بازار (workflow «Store screenshots») بدون برچسب «نمایشی»
+            // و با متن‌های نسخهٔ بازار
+            val shots = project.hasProperty("storeshots")
+            buildConfigField("boolean", "SHOW_DEMO_LABEL", (!shots).toString())
+            if (shots) buildConfigField("String", "STORE", "\"bazaar\"")
+            resValue("string", "app_name", if (shots) "اعلام بار ویژه" else "اعلام بار ویژه (نمایشی)")
         }
         // نسخهٔ واقعی: به API وصل می‌شود
         create("prod") {
@@ -149,6 +155,10 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+
+    // فقط برای تصویرهای صفحهٔ بازار (androidTestDemo/StoreShots)
+    "androidTestDemoImplementation"(platform(libs.androidx.compose.bom))
+    "androidTestDemoImplementation"(libs.androidx.ui.test.junit4)
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)

@@ -157,7 +157,7 @@ fun PlansScreen(onBack: () -> Unit) {
                                     if (store) checkout?.let { vm.buyInStore(p, it) }
                                     else vm.pay(p) { url -> context.openPayment(url) }
                                 },
-                                enabled = s.paying == null && (!store || checkout != null),
+                                enabled = s.paying == null && (!store || checkout != null || BuildConfig.DEMO_MODE),
                             ) {
                                 if (s.paying == p.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                                 else Text("پرداخت")
