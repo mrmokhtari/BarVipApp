@@ -1,0 +1,8 @@
+
+ir.ebjame.barvip.shots.StoreShots:.
+
+Time: 100.006
+
+OK (1 test)
+
+
