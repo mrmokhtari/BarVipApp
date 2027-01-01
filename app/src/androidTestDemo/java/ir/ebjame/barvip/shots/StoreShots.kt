@@ -23,7 +23,7 @@ import java.io.File
 /**
  * تصویرهای صفحهٔ بازار از نسخهٔ نمایشی (دادهٔ ساختگی). فقط با workflow «Store screenshots»
  * (-Pstoreshots) اجرا می‌شود؛ هر مرحله جداست تا خطای یکی بقیه را خراب نکند.
- * خروجی: /sdcard/Android/data/<package>/files/shots/*.png
+ * خروجی: /sdcard/Android/data/<package>/files/shots (فایل‌های png)
  */
 @OptIn(ExperimentalTestApi::class)
 class StoreShots {
