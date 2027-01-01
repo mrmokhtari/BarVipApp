@@ -104,6 +104,7 @@ jobs:
           export BARVIP_KEYSTORE_PATH="$RUNNER_TEMP/barvip-release.jks"
           echo "$BARVIP_KEYSTORE_BASE64" | base64 -d > "$BARVIP_KEYSTORE_PATH"
           chmod +x gradlew
+          if [ -n "${BAZAAR_RSA_KEY:-}" ]; then echo "Bazaar RSA key: present"; else echo "::warning::BAZAAR_RSA_KEY نیست؛ فقط تأیید سرور"; fi
           ./gradlew --no-daemon assembleProdRelease assembleBazaarRelease
           rm -f "$BARVIP_KEYSTORE_PATH"
 
