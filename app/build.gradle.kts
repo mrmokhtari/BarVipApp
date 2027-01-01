@@ -13,8 +13,8 @@ android {
         applicationId = "ir.ebjame.barvip"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = 10
+        versionName = "1.7.0"
 
         // ---- پیکربندی (تنها جای این مقدارها) ----
         // آدرس API از دید اپ: فقط پروکسی سایت (docs/APP-DEVELOPER-NOTES.md بخش ۲)
@@ -26,6 +26,10 @@ android {
         buildConfigField("String", "VERSION_INFO_URL", "\"https://ebjame.ir/download/version.json\"")
         // شعاع جست‌وجوی بار به کیلومتر (همان قاعدهٔ VIPSENDBARS)
         buildConfigField("int", "SEARCH_RADIUS_KM", "100")
+        // کانال فروش: site = درگاه سایت + به‌روزرسانی از سایت؛ bazaar = فقط پرداخت و به‌روزرسانی بازار
+        buildConfigField("String", "STORE", "\"site\"")
+        buildConfigField("boolean", "SELF_UPDATE", "true")
+        buildConfigField("String", "BAZAAR_RSA_KEY", "\"\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -62,6 +66,18 @@ android {
         create("prod") {
             dimension = "mode"
             buildConfigField("boolean", "DEMO_MODE", "false")
+            resValue("string", "app_name", "اعلام بار ویژه")
+        }
+        // نسخهٔ کافه بازار: همان سرور و همان نام بسته و کلید امضای نسخهٔ سایت (به‌روزرسانی بین دو
+        // نسخه ممکن است)، ولی خرید فقط با پرداخت درون‌برنامه‌ای بازار و بدون به‌روزرسانی از سایت.
+        create("bazaar") {
+            dimension = "mode"
+            buildConfigField("boolean", "DEMO_MODE", "false")
+            buildConfigField("String", "STORE", "\"bazaar\"")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            // کلید عمومی RSA پرداخت (پیشخان بازار). اختیاری: بدون آن فقط تأیید سرور انجام می‌شود.
+            val rsa = (System.getenv("BAZAAR_RSA_KEY") ?: "").replace(Regex("\\s"), "")
+            buildConfigField("String", "BAZAAR_RSA_KEY", "\"$rsa\"")
             resValue("string", "app_name", "اعلام بار ویژه")
         }
     }
@@ -125,6 +141,8 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp)
+    // پرداخت درون‌برنامه‌ای کافه بازار، فقط در نسخهٔ bazaar
+    "bazaarImplementation"(libs.poolakey)
     // لاگ شبکه فقط در debug؛ در release اصلاً داخل APK نیست
     debugImplementation(libs.okhttp.logging)
     debugImplementation(libs.androidx.ui.tooling)

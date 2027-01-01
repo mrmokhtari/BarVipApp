@@ -132,7 +132,15 @@ class Repository(
 
     suspend fun stopTracking() = apiCall { api.stopTracking() }
 
-    suspend fun plans() = apiCall { api.plans() }
+    suspend fun plans() = apiCall { api.plans(BuildConfig.STORE.takeIf { it != "site" }) }
+
+    /** سرور پرداخت فروشگاه برای StoreCheckout؛ بعد از شارژ، me تازه می‌شود. */
+    val storeBackend = object : ir.ebjame.barvip.billing.StoreBackend {
+        override suspend fun start(body: StoreStartRequest) = apiCall { api.bazaarStart(body) }
+        override suspend fun verify(body: StoreVerifyRequest) = apiCall {
+            api.bazaarVerify(body).also { refreshMe() }
+        }
+    }
 
     /** هر تلاش پرداخت یک POST payments تازه است؛ پایهٔ مقایسه قبل از رفتن به درگاه ذخیره می‌شود. */
     suspend fun createPayment(planId: String) = apiCall {

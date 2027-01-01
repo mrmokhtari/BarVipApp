@@ -188,6 +188,32 @@ data class Plan(
     val days: Int,
     @SerialName("price_toman") val priceToman: Long,
     val description: String? = null,
+    /** شناسهٔ محصول همین پلن در کافه بازار؛ فقط با GET plans?store=bazaar. */
+    @SerialName("bazaar_sku") val bazaarSku: String? = null,
+)
+
+// ---- پرداخت کافه بازار (docs/BAZAAR-BILLING-SPEC.md) ----
+@Serializable
+data class StoreStartRequest(@SerialName("plan_id") val planId: String)
+
+@Serializable
+data class StoreStartResponse(val sku: String, val payload: String)
+
+@Serializable
+data class StoreVerifyRequest(
+    val sku: String,
+    @SerialName("purchase_token") val purchaseToken: String,
+    val payload: String,
+    @SerialName("order_id") val orderId: String? = null,
+)
+
+@Serializable
+data class StoreVerifyResponse(
+    val status: String = "ok",
+    @SerialName("already_applied") val alreadyApplied: Boolean = false,
+    @SerialName("applied_to_me") val appliedToMe: Boolean = true,
+    @SerialName("subscription_expires_at") val subscriptionExpiresAt: Long? = null,
+    @SerialName("days_added") val daysAdded: Int? = null,
 )
 
 @Serializable

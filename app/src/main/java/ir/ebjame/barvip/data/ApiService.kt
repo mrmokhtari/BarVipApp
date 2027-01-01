@@ -88,11 +88,18 @@ interface ApiService {
     suspend fun newsSignup(@Path("id") id: Long): NewsSignupResponse
 
     // ---- اشتراک و دعوت ----
+    /** store=bazaar فقط در نسخهٔ کافه بازار؛ نسخهٔ سایت پارامتر را نمی‌فرستد. */
     @GET("plans")
-    suspend fun plans(): List<Plan>
+    suspend fun plans(@Query("store") store: String? = null): List<Plan>
 
     @POST("payments")
     suspend fun createPayment(@Body body: PaymentRequest): PaymentResponse
+
+    @POST("payments/bazaar/start")
+    suspend fun bazaarStart(@Body body: StoreStartRequest): StoreStartResponse
+
+    @POST("payments/bazaar/verify")
+    suspend fun bazaarVerify(@Body body: StoreVerifyRequest): StoreVerifyResponse
 
     @GET("referrals")
     suspend fun referrals(): Referrals

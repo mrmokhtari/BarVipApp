@@ -195,18 +195,28 @@ class FakeApiService : ApiService {
         delay(200); stopped = true; me = me.copy(trackingActive = false); return TrackingStatus(false)
     }
 
-    override suspend fun plans(): List<Plan> {
+    override suspend fun plans(store: String?): List<Plan> {
         delay(300)
         return listOf(
-            Plan("m1", "یک ماهه", 30, 290_000, "۷ روز هدیه اگر در دورهٔ هدیه شارژ کنید"),
-            Plan("m3", "سه ماهه", 90, 790_000, "صرفه‌جویی ۸۰ هزار تومانی"),
-            Plan("w1", "یک هفته", 7, 90_000, null),
+            Plan("m1", "یک ماهه", 30, 290_000, "۷ روز هدیه اگر در دورهٔ هدیه شارژ کنید", "demo_m1"),
+            Plan("m3", "سه ماهه", 90, 790_000, "صرفه‌جویی ۸۰ هزار تومانی", "demo_m3"),
+            Plan("w1", "یک هفته", 7, 90_000, null, "demo_w1"),
         )
+    }
+
+    // نسخهٔ نمایشی به بازار وصل نیست؛ این دو فقط برای کامل بودن رابط‌اند
+    override suspend fun bazaarStart(body: StoreStartRequest) =
+        StoreStartResponse("demo_${body.planId}", "demo-${Random.nextInt(100000)}")
+
+    override suspend fun bazaarVerify(body: StoreVerifyRequest): StoreVerifyResponse {
+        val days = plans(null).first { "demo_${it.id}" == body.sku }.days
+        me = me.copy(subscriptionExpiresAt = maxOf(me.subscriptionExpiresAt, now) + days * 86400L, subscriptionActive = true)
+        return StoreVerifyResponse(subscriptionExpiresAt = me.subscriptionExpiresAt, daysAdded = days)
     }
 
     override suspend fun createPayment(body: PaymentRequest): PaymentResponse {
         delay(500)
-        val days = plans().first { it.id == body.planId }.days
+        val days = plans(null).first { it.id == body.planId }.days
         val base = maxOf(me.subscriptionExpiresAt, now)
         me = me.copy(subscriptionExpiresAt = base + days * 86400L, subscriptionActive = true)
         // در نسخهٔ نمایشی درگاهی نیست: مستقیم «پرداخت موفق» برمی‌گردد

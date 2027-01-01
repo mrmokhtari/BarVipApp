@@ -95,3 +95,13 @@ fun Context.dial(phone: String) {
         Toast.makeText(this, "برنامهٔ تلفن روی گوشی پیدا نشد.", Toast.LENGTH_LONG).show()
     }
 }
+
+/** Activity پشت یک Context (در Compose، LocalContext ممکن است ContextWrapper باشد). */
+fun android.content.Context.findActivity(): androidx.activity.ComponentActivity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is androidx.activity.ComponentActivity) return c
+        c = c.baseContext
+    }
+    return null
+}

@@ -225,6 +225,18 @@ fun AppNav(events: StateFlow<ExternalEvent?>, consume: () -> Unit) {
         consume()
     }
 
+    // نسخهٔ بازار: خریدی که پرداخت شده ولی به سرور نرسیده (اپ بسته شد، اینترنت قطع شد) با هر
+    // ورود/باز شدن اپ دوباره به سرور داده می‌شود؛ سرور idempotent است و دوبار شارژ نمی‌کند.
+    val storeCheckout = remember {
+        context.findActivity()?.let(ir.ebjame.barvip.billing.StoreProvider::client)
+            ?.let { ir.ebjame.barvip.billing.StoreCheckout(it, repo.storeBackend) }
+    }
+    LaunchedEffect(loggedIn) {
+        val c = storeCheckout ?: return@LaunchedEffect
+        if (!loggedIn) return@LaunchedEffect
+        if (c.recover() > 0) repo.me.value?.let { payUi = PayUi.Extended(daysLeft(it.subscriptionExpiresAt)) }
+    }
+
     payUi?.let { p -> PaymentDialog(p, onClose = { payUi = null }) }
 
     // ---- نسخهٔ جدید (version.json روی هاست سایت؛ هر ۶ ساعت، بی‌صدا در صورت خطا) ----

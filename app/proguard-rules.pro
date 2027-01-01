@@ -42,3 +42,8 @@
     public static int i(...);
     public static int w(...);
 }
+
+# ---- کافه بازار (Poolakey، فقط در نسخهٔ bazaar؛ در نسخه‌های دیگر بی‌اثر) ----
+# نتیجهٔ خرید با Intent/Bundle از برنامهٔ بازار می‌آید؛ کلاس‌های کتابخانه دست‌نخورده بمانند.
+-keep class ir.cafebazaar.poolakey.** { *; }
+-dontwarn ir.cafebazaar.poolakey.**

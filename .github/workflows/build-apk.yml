@@ -18,17 +18,18 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests + demo/prod debug APKs
+      - name: Unit tests + demo/prod/bazaar debug APKs
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon testProdDebugUnitTest assembleDemoDebug assembleProdDebug 2>&1 | tee build.log
+          ./gradlew --no-daemon testProdDebugUnitTest assembleDemoDebug assembleProdDebug assembleBazaarDebug 2>&1 | tee build.log
       - name: Collect
         if: always()
         run: |
           mkdir -p out/test-results
           cp app/build/outputs/apk/demo/debug/*.apk out/BarVIP-demo-debug.apk 2>/dev/null || true
           cp app/build/outputs/apk/prod/debug/*.apk out/BarVIP-prod-debug.apk 2>/dev/null || true
+          cp app/build/outputs/apk/bazaar/debug/*.apk out/BarVIP-bazaar-debug.apk 2>/dev/null || true
           cp app/build/test-results/testProdDebugUnitTest/*.xml out/test-results/ 2>/dev/null || true
           cp build.log out/build.log 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -96,22 +97,28 @@ jobs:
           BARVIP_KEYSTORE_PASSWORD: ${{ secrets.BARVIP_KEYSTORE_PASSWORD }}
           BARVIP_KEY_ALIAS: ${{ secrets.BARVIP_KEY_ALIAS }}
           BARVIP_KEY_PASSWORD: ${{ secrets.BARVIP_KEY_PASSWORD }}
+          # اختیاری: کلید عمومی RSA پرداخت از پیشخان بازار (بدون آن فقط تأیید سرور)
+          BAZAAR_RSA_KEY: ${{ secrets.BAZAAR_RSA_KEY }}
         run: |
           set -euo pipefail
           export BARVIP_KEYSTORE_PATH="$RUNNER_TEMP/barvip-release.jks"
           echo "$BARVIP_KEYSTORE_BASE64" | base64 -d > "$BARVIP_KEYSTORE_PATH"
           chmod +x gradlew
-          ./gradlew --no-daemon assembleProdRelease
+          ./gradlew --no-daemon assembleProdRelease assembleBazaarRelease
           rm -f "$BARVIP_KEYSTORE_PATH"
 
           VERSION_NAME=$(grep -E 'versionName *= *"' app/build.gradle.kts | head -1 | sed -E 's/.*"(.*)".*/\1/')
           mkdir -p release
           cp app/build/outputs/apk/prod/release/app-prod-release.apk "release/BarVIP-${VERSION_NAME}.apk"
+          # نسخهٔ کافه بازار: همین فایل در پیشخان بازار بارگذاری می‌شود
+          cp app/build/outputs/apk/bazaar/release/app-bazaar-release.apk "release/BarVIP-bazaar-${VERSION_NAME}.apk"
 
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/apksigner" verify --verbose --print-certs "release/BarVIP-${VERSION_NAME}.apk" | tee release/signature.txt
-          "$BT/aapt2" dump badging "release/BarVIP-${VERSION_NAME}.apk" | grep -E "^package|application-debuggable" | tee release/badging.txt || true
-          ( cd release && sha256sum "BarVIP-${VERSION_NAME}.apk" > "BarVIP-${VERSION_NAME}.apk.sha256" )
+          for f in "BarVIP-${VERSION_NAME}.apk" "BarVIP-bazaar-${VERSION_NAME}.apk"; do
+            "$BT/apksigner" verify --verbose --print-certs "release/$f" | tee -a release/signature.txt
+            "$BT/aapt2" dump badging "release/$f" | grep -E "^package|application-debuggable|uses-permission" | tee -a release/badging.txt || true
+            ( cd release && sha256sum "$f" > "$f.sha256" )
+          done
           echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: env.HAS_KEY == 'true'

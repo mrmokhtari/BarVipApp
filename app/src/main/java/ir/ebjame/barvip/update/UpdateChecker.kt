@@ -53,6 +53,8 @@ class UpdateChecker(context: Context) {
 
     /** وضعیت از روی آخرین پاسخ ذخیره‌شده، بدون شبکه. */
     fun cachedState(): UpdateState {
+        // نسخهٔ کافه بازار به‌روزرسانی را از خود بازار می‌گیرد؛ لینک دانلود بیرونی ممنوع است
+        if (!BuildConfig.SELF_UPDATE) return UpdateState.None
         val info = cached() ?: return UpdateState.None
         return stateFor(info)
     }
@@ -61,7 +63,7 @@ class UpdateChecker(context: Context) {
 
     /** اگر ۶ ساعت از آخرین بررسی موفق گذشته باشد، فایل را دوباره می‌خواند. */
     suspend fun checkIfDue(): UpdateState {
-        if (BuildConfig.DEMO_MODE) return UpdateState.None
+        if (BuildConfig.DEMO_MODE || !BuildConfig.SELF_UPDATE) return UpdateState.None
         val last = prefs.getLong(K_LAST, 0L)
         if (System.currentTimeMillis() - last >= INTERVAL_MS) {
             fetch()?.let { info ->
